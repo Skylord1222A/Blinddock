@@ -6,7 +6,7 @@ import { network } from 'hardhat';
 import { deployDock, K, MAX_QTY, MAX_UNIT_PRICE, addressOf } from '../test-harness/BlindDockHarness.js';
 
 const realDateNow = Date.now.bind(Date);
-Date.now = () => realDateNow() - 60_000;
+Date.now = () => realDateNow() - 3_600_000;
 
 const STATUS = {
   fundingPending: 1,
@@ -19,6 +19,7 @@ const STATUS = {
   disputed: 8,
   resolved: 9,
   cancelled: 10,
+  resolutionPending: 11,
 } as const;
 
 void describe('BlindDock local mock suite (NOT live evidence)', async function () {
@@ -497,6 +498,38 @@ void describe('BlindDock local mock suite (NOT live evidence)', async function (
     await dock.submitClerkCount(created.orderId, 10n);
     await dock.submitDriverCount(created.orderId, 10n);
     await dock.dockFor(wallets.buyer).then((c: any) => c.write.settle([created.orderId]));
+    const completionHandle = await dock.getHandle(created.orderId, K.settlementFlag);
+    const completion = await dock.decryptPublicBool(completionHandle);
+    assert.equal(completion.value, true);
+    await dock.expectRevert(
+      () =>
+        dock
+          .dockFor(wallets.buyer)
+          .then((c: any) => c.write.finalizeSettlementTransfers([created.orderId, false, completion.proof])),
+      'wrong transfers value',
+    );
+    await dock.expectRevert(
+      () =>
+        dock
+          .dockFor(wallets.buyer)
+          .then((c: any) =>
+            c.write.finalizeSettlementTransfers([created.orderId, true, '0x' + '00'.repeat(654)]),
+          ),
+      'bad transfers proof',
+    );
+    await dock.expectRevert(
+      () =>
+        dock
+          .dockFor(wallets.buyer)
+          .then((c: any) => c.write.finalizeSettlement([created.orderId, true, completion.proof])),
+      'settlement before transfers done',
+    );
+    await dock
+      .dockFor(wallets.buyer)
+      .then((c: any) =>
+        c.write.finalizeSettlementTransfers([created.orderId, completion.value, completion.proof]),
+      );
+
     const settlementHandle = await dock.getHandle(created.orderId, K.settlementFlag);
     const settlement = await dock.decryptPublicBool(settlementHandle);
     assert.equal(settlement.value, false);
@@ -551,6 +584,14 @@ void describe('BlindDock local mock suite (NOT live evidence)', async function (
     }
 
     await dock.dockFor(wallets.buyer).then((c: any) => c.write.settle([created.orderId]));
+    const completion = await dock.decryptPublicBool(await dock.getHandle(created.orderId, K.settlementFlag));
+    assert.equal(completion.value, true);
+    assert.equal(await dock.tryDecryptAs(created.orderId, K.heldAmount, wallets.auditor).then((r: any) => r.ok), false);
+    await dock
+      .dockFor(wallets.buyer)
+      .then((c: any) =>
+        c.write.finalizeSettlementTransfers([created.orderId, completion.value, completion.proof]),
+      );
     const settlement = await dock.decryptPublicBool(await dock.getHandle(created.orderId, K.settlementFlag));
     assert.equal(settlement.value, true);
     assert.equal(await dock.tryDecryptAs(created.orderId, K.heldAmount, wallets.auditor).then((r: any) => r.ok), false);
@@ -589,5 +630,393 @@ void describe('BlindDock local mock suite (NOT live evidence)', async function (
     await dock.resolveAuditorAward(created.orderId, 92n);
     assert.equal(await dock.decryptAs(created.orderId, K.awardedQty, wallets.auditor), 3n);
     assert.equal(await dock.decryptAs(created.orderId, K.resSupplier, wallets.auditor), 30_000_000n);
+  });
+
+  void it('retries failed settlement supplier pay, blocks premature finalization, and never double pays', async function () {
+    const buyerBefore = await dock.decryptBalance(wallets.buyer);
+    const supplierBefore = await dock.decryptBalance(wallets.supplier);
+    const created = await dock.createAndFinalize({ orderedQty: 100n, unitPrice: 10_000_000n });
+    await dock.acceptOrder(created.orderId);
+    await dock.dispatchOrder(created.orderId, 100n);
+    await dock.submitClerkCount(created.orderId, 92n);
+    await dock.submitDriverCount(created.orderId, 95n);
+    const parties = await dock.readParties(created.orderId);
+
+    await dock.setTransferFailure(1, 1, parties.supplier);
+    await dock.dockFor(wallets.buyer).then((c: any) => c.write.settle([created.orderId]));
+    assert.equal(await statusOf(created.orderId), STATUS.settlementPending);
+    assert.equal(await dock.decryptAs(created.orderId, K.paidOut, wallets.buyer), 0n);
+    assert.equal(await dock.decryptAs(created.orderId, K.refundedOut, wallets.buyer), 50_000_000n);
+    assert.equal((await dock.decryptBalance(wallets.supplier)) - supplierBefore, 0n);
+    assert.equal((await dock.decryptBalance(wallets.buyer)) - buyerBefore, -950_000_000n);
+
+    const incomplete = await dock.decryptPublicBool(await dock.getHandle(created.orderId, K.settlementFlag));
+    assert.equal(incomplete.value, false);
+    await dock.expectRevert(
+      () =>
+        dock
+          .dockFor(wallets.outsider)
+          .then((c: any) => c.write.finalizeSettlementTransfers([created.orderId, false, incomplete.proof])),
+      'incomplete transfers',
+    );
+    await dock.expectRevert(
+      () =>
+        dock
+          .dockFor(wallets.outsider)
+          .then((c: any) => c.write.finalizeSettlementTransfers([created.orderId, true, incomplete.proof])),
+      'incomplete transfers wrong bool',
+    );
+    await dock.expectRevert(
+      () =>
+        dock
+          .dockFor(wallets.outsider)
+          .then((c: any) => c.write.finalizeSettlement([created.orderId, false, incomplete.proof])),
+      'finalize settlement before transfers',
+    );
+
+    await dock.clearTransferFailure();
+    await dock.dockFor(wallets.outsider).then((c: any) => c.write.retrySettlementTransfers([created.orderId]));
+    assert.equal(await dock.decryptAs(created.orderId, K.paidOut, wallets.buyer), 920_000_000n);
+    assert.equal(await dock.decryptAs(created.orderId, K.refundedOut, wallets.buyer), 50_000_000n);
+    assert.equal((await dock.decryptBalance(wallets.supplier)) - supplierBefore, 920_000_000n);
+    assert.equal((await dock.decryptBalance(wallets.buyer)) - buyerBefore, -950_000_000n);
+
+    const complete = await dock.decryptPublicBool(await dock.getHandle(created.orderId, K.settlementFlag));
+    assert.equal(complete.value, true);
+    await dock.dockFor(wallets.outsider).then((c: any) => c.write.retrySettlementTransfers([created.orderId]));
+    assert.equal((await dock.decryptBalance(wallets.supplier)) - supplierBefore, 920_000_000n);
+    assert.equal((await dock.decryptBalance(wallets.buyer)) - buyerBefore, -950_000_000n);
+    const completeAfterRetry = await dock.decryptPublicBool(
+      await dock.getHandle(created.orderId, K.settlementFlag),
+    );
+    assert.equal(completeAfterRetry.value, true);
+
+    await dock
+      .dockFor(wallets.outsider)
+      .then((c: any) =>
+        c.write.finalizeSettlementTransfers([created.orderId, completeAfterRetry.value, completeAfterRetry.proof]),
+      );
+    const heldFlag = await dock.decryptPublicBool(await dock.getHandle(created.orderId, K.settlementFlag));
+    assert.equal(heldFlag.value, true);
+    assert.equal(await statusOf(created.orderId), STATUS.settlementPending);
+    await dock
+      .dockFor(wallets.outsider)
+      .then((c: any) => c.write.finalizeSettlement([created.orderId, heldFlag.value, heldFlag.proof]));
+    assert.equal(await statusOf(created.orderId), STATUS.disputed);
+
+    await dock.resolveSupplierAccept(created.orderId);
+    assert.equal(await statusOf(created.orderId), STATUS.resolved);
+    assert.equal((await dock.decryptBalance(wallets.supplier)) - supplierBefore, 920_000_000n);
+    assert.equal((await dock.decryptBalance(wallets.buyer)) - buyerBefore, -920_000_000n);
+  });
+
+  void it('retries a failed settlement refund while preserving the successful supplier pay', async function () {
+    const buyerBefore = await dock.decryptBalance(wallets.buyer);
+    const supplierBefore = await dock.decryptBalance(wallets.supplier);
+    const created = await dock.createAndFinalize({ orderedQty: 100n, unitPrice: 10_000_000n });
+    await dock.acceptOrder(created.orderId);
+    await dock.dispatchOrder(created.orderId, 100n);
+    await dock.submitClerkCount(created.orderId, 92n);
+    await dock.submitDriverCount(created.orderId, 95n);
+    const parties = await dock.readParties(created.orderId);
+
+    await dock.setTransferFailure(1, 1, parties.buyer);
+    await dock.dockFor(wallets.buyer).then((c: any) => c.write.settle([created.orderId]));
+    assert.equal(await statusOf(created.orderId), STATUS.settlementPending);
+    assert.equal(await dock.decryptAs(created.orderId, K.paidOut, wallets.buyer), 920_000_000n);
+    assert.equal(await dock.decryptAs(created.orderId, K.refundedOut, wallets.buyer), 0n);
+    assert.equal((await dock.decryptBalance(wallets.supplier)) - supplierBefore, 920_000_000n);
+    assert.equal((await dock.decryptBalance(wallets.buyer)) - buyerBefore, -1_000_000_000n);
+    const incomplete = await dock.decryptPublicBool(await dock.getHandle(created.orderId, K.settlementFlag));
+    assert.equal(incomplete.value, false);
+
+    await dock.clearTransferFailure();
+    await dock.dockFor(wallets.outsider).then((c: any) => c.write.retrySettlementTransfers([created.orderId]));
+    assert.equal(await dock.decryptAs(created.orderId, K.paidOut, wallets.buyer), 920_000_000n);
+    assert.equal(await dock.decryptAs(created.orderId, K.refundedOut, wallets.buyer), 50_000_000n);
+    assert.equal((await dock.decryptBalance(wallets.supplier)) - supplierBefore, 920_000_000n);
+    assert.equal((await dock.decryptBalance(wallets.buyer)) - buyerBefore, -950_000_000n);
+
+    await dock.dockFor(wallets.outsider).then((c: any) => c.write.retrySettlementTransfers([created.orderId]));
+    assert.equal((await dock.decryptBalance(wallets.supplier)) - supplierBefore, 920_000_000n);
+    assert.equal((await dock.decryptBalance(wallets.buyer)) - buyerBefore, -950_000_000n);
+    const complete = await dock.decryptPublicBool(await dock.getHandle(created.orderId, K.settlementFlag));
+    assert.equal(complete.value, true);
+    await dock
+      .dockFor(wallets.outsider)
+      .then((c: any) =>
+        c.write.finalizeSettlementTransfers([created.orderId, complete.value, complete.proof]),
+      );
+    const heldFlag = await dock.decryptPublicBool(await dock.getHandle(created.orderId, K.settlementFlag));
+    assert.equal(heldFlag.value, true);
+    await dock
+      .dockFor(wallets.outsider)
+      .then((c: any) => c.write.finalizeSettlement([created.orderId, heldFlag.value, heldFlag.proof]));
+    assert.equal(await statusOf(created.orderId), STATUS.disputed);
+    await dock.resolveSupplierAccept(created.orderId);
+    assert.equal(await statusOf(created.orderId), STATUS.resolved);
+    assert.equal((await dock.decryptBalance(wallets.supplier)) - supplierBefore, 920_000_000n);
+    assert.equal((await dock.decryptBalance(wallets.buyer)) - buyerBefore, -920_000_000n);
+  });
+
+  void it('retries a reverted settlement refund after count expiry without double payment', async function () {
+    const buyerBefore = await dock.decryptBalance(wallets.buyer);
+    const supplierBefore = await dock.decryptBalance(wallets.supplier);
+    const created = await dock.createAndFinalize({ orderedQty: 100n, unitPrice: 10_000_000n });
+    await dock.acceptOrder(created.orderId);
+    await dock.dispatchOrder(created.orderId, 80n);
+    await dock.submitClerkCount(created.orderId, 50n);
+    await dock.advanceTo(created.deadlines.countDeadline);
+    const parties = await dock.readParties(created.orderId);
+
+    await dock.setTransferFailure(2, 1, parties.buyer);
+    await dock.dockFor(wallets.buyer).then((c: any) => c.write.expireCounts([created.orderId]));
+    assert.equal(await statusOf(created.orderId), STATUS.settlementPending);
+    assert.equal(await dock.decryptAs(created.orderId, K.paidOut, wallets.buyer), 0n);
+    assert.equal(await dock.decryptAs(created.orderId, K.refundedOut, wallets.buyer), 0n);
+    assert.equal(await dock.decryptAs(created.orderId, K.heldAmount, wallets.buyer), 800_000_000n);
+    assert.equal((await dock.decryptBalance(wallets.supplier)) - supplierBefore, 0n);
+    assert.equal((await dock.decryptBalance(wallets.buyer)) - buyerBefore, -1_000_000_000n);
+
+    const incomplete = await dock.decryptPublicBool(await dock.getHandle(created.orderId, K.settlementFlag));
+    assert.equal(incomplete.value, false);
+    await dock.expectRevert(
+      () =>
+        dock
+          .dockFor(wallets.outsider)
+          .then((c: any) => c.write.finalizeSettlementTransfers([created.orderId, false, incomplete.proof])),
+      'expired incomplete transfers',
+    );
+    await dock.dockFor(wallets.outsider).then((c: any) => c.write.retrySettlementTransfers([created.orderId]));
+    assert.equal(await statusOf(created.orderId), STATUS.settlementPending);
+    assert.equal(await dock.decryptAs(created.orderId, K.refundedOut, wallets.buyer), 0n);
+
+    await dock.clearTransferFailure();
+    await dock.dockFor(wallets.outsider).then((c: any) => c.write.retrySettlementTransfers([created.orderId]));
+    assert.equal(await dock.decryptAs(created.orderId, K.paidOut, wallets.buyer), 0n);
+    assert.equal(await dock.decryptAs(created.orderId, K.refundedOut, wallets.buyer), 200_000_000n);
+    assert.equal((await dock.decryptBalance(wallets.supplier)) - supplierBefore, 0n);
+    assert.equal((await dock.decryptBalance(wallets.buyer)) - buyerBefore, -800_000_000n);
+
+    await dock.dockFor(wallets.outsider).then((c: any) => c.write.retrySettlementTransfers([created.orderId]));
+    assert.equal((await dock.decryptBalance(wallets.buyer)) - buyerBefore, -800_000_000n);
+    const complete = await dock.decryptPublicBool(await dock.getHandle(created.orderId, K.settlementFlag));
+    assert.equal(complete.value, true);
+    await dock
+      .dockFor(wallets.outsider)
+      .then((c: any) =>
+        c.write.finalizeSettlementTransfers([created.orderId, complete.value, complete.proof]),
+      );
+    const heldFlag = await dock.decryptPublicBool(await dock.getHandle(created.orderId, K.settlementFlag));
+    assert.equal(heldFlag.value, true);
+    await dock
+      .dockFor(wallets.outsider)
+      .then((c: any) => c.write.finalizeSettlement([created.orderId, heldFlag.value, heldFlag.proof]));
+    assert.equal(await statusOf(created.orderId), STATUS.disputed);
+
+    await dock.resolveAuditorAward(created.orderId, 50n);
+    assert.equal(await statusOf(created.orderId), STATUS.resolved);
+    assert.equal(await dock.decryptAs(created.orderId, K.resSupplier, wallets.auditor), 500_000_000n);
+    assert.equal(await dock.decryptAs(created.orderId, K.resBuyer, wallets.auditor), 300_000_000n);
+    assert.equal((await dock.decryptBalance(wallets.supplier)) - supplierBefore, 500_000_000n);
+    assert.equal((await dock.decryptBalance(wallets.buyer)) - buyerBefore, -500_000_000n);
+    await dock.expectRevert(
+      () =>
+        dock
+          .dockFor(wallets.outsider)
+          .then((c: any) => c.write.retrySettlementTransfers([created.orderId])),
+      'settlement retry after resolution',
+    );
+  });
+
+  void it('retries supplier-accept resolution after a zero transfer and keeps decided targets fixed', async function () {
+    const buyerBefore = await dock.decryptBalance(wallets.buyer);
+    const supplierBefore = await dock.decryptBalance(wallets.supplier);
+    const created = await dock.createAndFinalize({ orderedQty: 100n, unitPrice: 10_000_000n });
+    await dock.acceptOrder(created.orderId);
+    await dock.dispatchOrder(created.orderId, 100n);
+    await dock.submitClerkCount(created.orderId, 92n);
+    await dock.submitDriverCount(created.orderId, 95n);
+    assert.equal(await dock.finishSettlement(created.orderId), true);
+    assert.equal(await statusOf(created.orderId), STATUS.disputed);
+    const parties = await dock.readParties(created.orderId);
+
+    await dock.setTransferFailure(1, 1, parties.buyer);
+    await dock.dockFor(wallets.supplier).then((c: any) => c.write.supplierAcceptHeld([created.orderId]));
+    assert.equal(await statusOf(created.orderId), STATUS.resolutionPending);
+    assert.equal(await dock.decryptAs(created.orderId, K.awardedQty, wallets.buyer), 0n);
+    assert.equal(await dock.decryptAs(created.orderId, K.resSupplier, wallets.buyer), 0n);
+    assert.equal(await dock.decryptAs(created.orderId, K.resBuyer, wallets.buyer), 30_000_000n);
+    assert.equal((await dock.decryptBalance(wallets.supplier)) - supplierBefore, 920_000_000n);
+    assert.equal((await dock.decryptBalance(wallets.buyer)) - buyerBefore, -950_000_000n);
+
+    const incomplete = await dock.decryptPublicBool(await dock.getHandle(created.orderId, K.settlementFlag));
+    assert.equal(incomplete.value, false);
+    await dock.expectRevert(
+      () =>
+        dock
+          .dockFor(wallets.outsider)
+          .then((c: any) => c.write.finalizeResolution([created.orderId, false, incomplete.proof])),
+      'incomplete resolution',
+    );
+    await dock.expectRevert(
+      () =>
+        dock
+          .dockFor(wallets.outsider)
+          .then((c: any) => c.write.finalizeResolution([created.orderId, true, incomplete.proof])),
+      'incomplete resolution wrong bool',
+    );
+    await dock.expectRevert(
+      () => dock.dockFor(wallets.outsider).then((c: any) => c.write.supplierAcceptHeld([created.orderId])),
+      'supplier decision replay',
+    );
+    const awardEnc = await dock.encryptValues(wallets.auditor, [1n]);
+    await dock.expectRevert(
+      () =>
+        dock
+          .dockFor(wallets.auditor)
+          .then((c: any) => c.write.auditorAward([created.orderId, awardEnc.handles[0], awardEnc.proof])),
+      'award after supplier decision',
+    );
+
+    await dock.clearTransferFailure();
+    await dock.dockFor(wallets.outsider).then((c: any) => c.write.retryResolution([created.orderId]));
+    assert.equal(await statusOf(created.orderId), STATUS.resolutionPending);
+    assert.equal(await dock.decryptAs(created.orderId, K.resSupplier, wallets.buyer), 0n);
+    assert.equal(await dock.decryptAs(created.orderId, K.resBuyer, wallets.buyer), 30_000_000n);
+    assert.equal((await dock.decryptBalance(wallets.supplier)) - supplierBefore, 920_000_000n);
+    assert.equal((await dock.decryptBalance(wallets.buyer)) - buyerBefore, -920_000_000n);
+
+    await dock.dockFor(wallets.outsider).then((c: any) => c.write.retryResolution([created.orderId]));
+    assert.equal((await dock.decryptBalance(wallets.supplier)) - supplierBefore, 920_000_000n);
+    assert.equal((await dock.decryptBalance(wallets.buyer)) - buyerBefore, -920_000_000n);
+    const complete = await dock.decryptPublicBool(await dock.getHandle(created.orderId, K.settlementFlag));
+    assert.equal(complete.value, true);
+    await dock.expectRevert(
+      () =>
+        dock
+          .dockFor(wallets.outsider)
+          .then((c: any) => c.write.finalizeResolution([created.orderId, true, '0x' + '00'.repeat(654)])),
+      'bad resolution proof',
+    );
+    await dock
+      .dockFor(wallets.outsider)
+      .then((c: any) => c.write.finalizeResolution([created.orderId, complete.value, complete.proof]));
+    assert.equal(await statusOf(created.orderId), STATUS.resolved);
+    assert.equal(await dock.decryptAs(created.orderId, K.resSupplier, wallets.buyer), 0n);
+    assert.equal(await dock.decryptAs(created.orderId, K.resBuyer, wallets.buyer), 30_000_000n);
+    await dock.expectRevert(
+      () => dock.dockFor(wallets.outsider).then((c: any) => c.write.retryResolution([created.orderId])),
+      'resolution retry after resolved',
+    );
+  });
+
+  void it('retries auditor-award resolution after both zero transfers and keeps decided targets fixed', async function () {
+    const buyerBefore = await dock.decryptBalance(wallets.buyer);
+    const supplierBefore = await dock.decryptBalance(wallets.supplier);
+    const created = await dock.createAndFinalize({ orderedQty: 100n, unitPrice: 10_000_000n });
+    await dock.acceptOrder(created.orderId);
+    await dock.dispatchOrder(created.orderId, 100n);
+    await dock.submitClerkCount(created.orderId, 92n);
+    await dock.submitDriverCount(created.orderId, 95n);
+    assert.equal(await dock.finishSettlement(created.orderId), true);
+    assert.equal(await statusOf(created.orderId), STATUS.disputed);
+
+    await dock.setTransferFailure(1, 2);
+    const awardEnc = await dock.encryptValues(wallets.auditor, [2n]);
+    await dock
+      .dockFor(wallets.auditor)
+      .then((c: any) => c.write.auditorAward([created.orderId, awardEnc.handles[0], awardEnc.proof]));
+    assert.equal(await statusOf(created.orderId), STATUS.resolutionPending);
+    assert.equal(await dock.decryptAs(created.orderId, K.awardedQty, wallets.auditor), 2n);
+    assert.equal(await dock.decryptAs(created.orderId, K.resSupplier, wallets.auditor), 20_000_000n);
+    assert.equal(await dock.decryptAs(created.orderId, K.resBuyer, wallets.auditor), 10_000_000n);
+    assert.equal((await dock.decryptBalance(wallets.supplier)) - supplierBefore, 920_000_000n);
+    assert.equal((await dock.decryptBalance(wallets.buyer)) - buyerBefore, -950_000_000n);
+
+    const incomplete = await dock.decryptPublicBool(await dock.getHandle(created.orderId, K.settlementFlag));
+    assert.equal(incomplete.value, false);
+    await dock.expectRevert(
+      () =>
+        dock
+          .dockFor(wallets.outsider)
+          .then((c: any) => c.write.finalizeResolution([created.orderId, false, incomplete.proof])),
+      'incomplete award resolution',
+    );
+
+    await dock.clearTransferFailure();
+    await dock.dockFor(wallets.outsider).then((c: any) => c.write.retryResolution([created.orderId]));
+    assert.equal(await dock.decryptAs(created.orderId, K.awardedQty, wallets.auditor), 2n);
+    assert.equal(await dock.decryptAs(created.orderId, K.resSupplier, wallets.auditor), 20_000_000n);
+    assert.equal(await dock.decryptAs(created.orderId, K.resBuyer, wallets.auditor), 10_000_000n);
+    assert.equal((await dock.decryptBalance(wallets.supplier)) - supplierBefore, 940_000_000n);
+    assert.equal((await dock.decryptBalance(wallets.buyer)) - buyerBefore, -940_000_000n);
+
+    await dock.dockFor(wallets.outsider).then((c: any) => c.write.retryResolution([created.orderId]));
+    assert.equal((await dock.decryptBalance(wallets.supplier)) - supplierBefore, 940_000_000n);
+    assert.equal((await dock.decryptBalance(wallets.buyer)) - buyerBefore, -940_000_000n);
+    const complete = await dock.decryptPublicBool(await dock.getHandle(created.orderId, K.settlementFlag));
+    assert.equal(complete.value, true);
+    await dock
+      .dockFor(wallets.outsider)
+      .then((c: any) => c.write.finalizeResolution([created.orderId, complete.value, complete.proof]));
+    assert.equal(await statusOf(created.orderId), STATUS.resolved);
+  });
+
+  void it('retries a reverted auditor-timeout resolution and keeps the odd base unit with the buyer', async function () {
+    const buyerBefore = await dock.decryptBalance(wallets.buyer);
+    const supplierBefore = await dock.decryptBalance(wallets.supplier);
+    const created = await dock.createAndFinalize({ orderedQty: 1n, unitPrice: 3n });
+    await dock.acceptOrder(created.orderId);
+    await dock.dispatchOrder(created.orderId, 1n);
+    await dock.submitClerkCount(created.orderId, 1n);
+    await dock.advanceTo(created.deadlines.countDeadline);
+    assert.equal(await dock.finishSettlement(created.orderId, { expire: true }), true);
+    assert.equal(await statusOf(created.orderId), STATUS.disputed);
+    await dock.advanceTo(created.deadlines.disputeDeadline);
+
+    await dock.setTransferFailure(2, 2);
+    await dock.dockFor(wallets.outsider).then((c: any) => c.write.resolveAuditorTimeout([created.orderId]));
+    assert.equal(await statusOf(created.orderId), STATUS.resolutionPending);
+    assert.equal(await dock.decryptAs(created.orderId, K.resSupplier, wallets.buyer), 1n);
+    assert.equal(await dock.decryptAs(created.orderId, K.resBuyer, wallets.buyer), 2n);
+    assert.equal((await dock.decryptBalance(wallets.supplier)) - supplierBefore, 0n);
+    assert.equal((await dock.decryptBalance(wallets.buyer)) - buyerBefore, -3n);
+
+    const incomplete = await dock.decryptPublicBool(await dock.getHandle(created.orderId, K.settlementFlag));
+    assert.equal(incomplete.value, false);
+    await dock.expectRevert(
+      () =>
+        dock
+          .dockFor(wallets.outsider)
+          .then((c: any) => c.write.finalizeResolution([created.orderId, false, incomplete.proof])),
+      'incomplete timeout resolution',
+    );
+    await dock.dockFor(wallets.outsider).then((c: any) => c.write.retryResolution([created.orderId]));
+    assert.equal(await statusOf(created.orderId), STATUS.resolutionPending);
+    assert.equal((await dock.decryptBalance(wallets.supplier)) - supplierBefore, 0n);
+    assert.equal((await dock.decryptBalance(wallets.buyer)) - buyerBefore, -3n);
+
+    await dock.clearTransferFailure();
+    await dock.dockFor(wallets.outsider).then((c: any) => c.write.retryResolution([created.orderId]));
+    assert.equal(await dock.decryptAs(created.orderId, K.resSupplier, wallets.buyer), 1n);
+    assert.equal(await dock.decryptAs(created.orderId, K.resBuyer, wallets.buyer), 2n);
+    assert.equal((await dock.decryptBalance(wallets.supplier)) - supplierBefore, 1n);
+    assert.equal((await dock.decryptBalance(wallets.buyer)) - buyerBefore, -1n);
+    const complete = await dock.decryptPublicBool(await dock.getHandle(created.orderId, K.settlementFlag));
+    assert.equal(complete.value, true);
+    await dock.dockFor(wallets.outsider).then((c: any) => c.write.retryResolution([created.orderId]));
+    assert.equal((await dock.decryptBalance(wallets.supplier)) - supplierBefore, 1n);
+    assert.equal((await dock.decryptBalance(wallets.buyer)) - buyerBefore, -1n);
+    const completeAfterRetry = await dock.decryptPublicBool(
+      await dock.getHandle(created.orderId, K.settlementFlag),
+    );
+    assert.equal(completeAfterRetry.value, true);
+    await dock
+      .dockFor(wallets.outsider)
+      .then((c: any) =>
+        c.write.finalizeResolution([created.orderId, completeAfterRetry.value, completeAfterRetry.proof]),
+      );
+    assert.equal(await statusOf(created.orderId), STATUS.resolved);
   });
 });

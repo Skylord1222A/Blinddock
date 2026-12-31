@@ -6,7 +6,7 @@ import { network } from 'hardhat';
 import { deployDock, K, MAX_QTY, MAX_UNIT_PRICE } from '../test-harness/BlindDockHarness.js';
 
 const realDateNow = Date.now.bind(Date);
-Date.now = () => realDateNow() - 60_000;
+Date.now = () => realDateNow() - 3_600_000;
 
 const SEED = 0xb11d0c;
 const DEFAULT_CASES = 100;

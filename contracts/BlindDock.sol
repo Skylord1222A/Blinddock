@@ -28,7 +28,8 @@ contract BlindDock is ZamaMultiChainConfig {
         Settled,
         Disputed,
         Resolved,
-        Cancelled
+        Cancelled,
+        ResolutionPending
     }
 
     struct CreateOrderParams {
@@ -59,6 +60,8 @@ contract BlindDock is ZamaMultiChainConfig {
         uint64 disputeDeadline;
         bool clerkSubmitted;
         bool driverSubmitted;
+        bool settlementTransfersDone;
+        uint8 resolutionType;
         euint64 orderedQty;
         euint64 unitPrice;
         euint64 escrowAmount;
@@ -71,9 +74,13 @@ contract BlindDock is ZamaMultiChainConfig {
         euint64 heldAmount;
         euint64 paidOut;
         euint64 refundedOut;
+        euint64 payRequest;
+        euint64 refundRequest;
         euint64 awardedQty;
         euint64 resolutionToSupplier;
         euint64 resolutionToBuyer;
+        euint64 resolutionPaidSupplier;
+        euint64 resolutionPaidBuyer;
         ebool fundingFlag;
         ebool settlementFlag;
     }
@@ -86,8 +93,6 @@ contract BlindDock is ZamaMultiChainConfig {
         euint64 refundReq;
         euint64 paidOut;
         euint64 refundedOut;
-        euint64 remaining;
-        ebool heldFlag;
     }
 
     uint64 public constant MAX_QTY = 1_000_000;
@@ -343,33 +348,70 @@ contract BlindDock is ZamaMultiChainConfig {
         w.heldQty = o.billable;
         w.heldReq = FHE.mul(w.heldQty, o.unitPrice);
         w.refundReq = FHE.sub(o.escrowAmount, w.heldReq);
-        w.refundedOut = _send(o.buyer, w.refundReq);
-        w.remaining = FHE.sub(o.escrowAmount, w.refundedOut);
-        w.heldFlag = FHE.gt(w.remaining, uint64(0));
-        FHE.allowThis(w.remaining);
-        FHE.allowThis(w.heldFlag);
-        FHE.makePubliclyDecryptable(w.heldFlag);
+        FHE.allowThis(w.heldReq);
+        FHE.allowThis(w.refundReq);
+        w.refundedOut = _trySend(o.buyer, w.refundReq);
 
-        euint64 zero = FHE.asEuint64(0);
-        FHE.allowThis(zero);
+        euint64 zero = _zero();
         o.accepted = zero;
         o.heldQty = w.heldQty;
-        o.heldAmount = w.remaining;
+        o.heldAmount = w.heldReq;
         o.paidOut = zero;
         o.refundedOut = w.refundedOut;
-        o.settlementFlag = w.heldFlag;
+        o.payRequest = zero;
+        o.refundRequest = w.refundReq;
+        o.settlementTransfersDone = false;
+        _setSettlementCompleteFlag(o);
         o.status = Status.SettlementPending;
 
         _allowBoth(o, zero);
         _allowBoth(o, w.heldQty);
-        _allowBoth(o, w.remaining);
+        _allowBoth(o, w.heldReq);
         _allowBoth(o, w.refundedOut);
         emit SettlementStarted(orderId);
+    }
+
+    function retrySettlementTransfers(uint256 orderId) external nonReentrant {
+        Order storage o = _orders[orderId];
+        require(o.status == Status.SettlementPending, "settlement not pending");
+        require(!o.settlementTransfersDone, "transfers done");
+
+        euint64 outstandingPay = FHE.sub(o.payRequest, o.paidOut);
+        euint64 outstandingRefund = FHE.sub(o.refundRequest, o.refundedOut);
+        euint64 movedPay = _trySend(o.supplier, outstandingPay);
+        euint64 movedRefund = _trySend(o.buyer, outstandingRefund);
+        euint64 newPaidOut = FHE.add(o.paidOut, movedPay);
+        euint64 newRefundedOut = FHE.add(o.refundedOut, movedRefund);
+        FHE.allowThis(newPaidOut);
+        FHE.allowThis(newRefundedOut);
+        _allowBoth(o, newPaidOut);
+        _allowBoth(o, newRefundedOut);
+        o.paidOut = newPaidOut;
+        o.refundedOut = newRefundedOut;
+        _setSettlementCompleteFlag(o);
+    }
+
+    function finalizeSettlementTransfers(uint256 orderId, bool complete, bytes calldata decryptionProof)
+        external
+        nonReentrant
+    {
+        Order storage o = _orders[orderId];
+        require(o.status == Status.SettlementPending, "settlement not pending");
+        require(!o.settlementTransfersDone, "transfers done");
+        _verifyPublicFlag(o.settlementFlag, complete, decryptionProof);
+        require(complete, "transfers incomplete");
+        o.settlementTransfersDone = true;
+
+        ebool heldFlag = FHE.gt(o.heldAmount, uint64(0));
+        FHE.allowThis(heldFlag);
+        FHE.makePubliclyDecryptable(heldFlag);
+        o.settlementFlag = heldFlag;
     }
 
     function finalizeSettlement(uint256 orderId, bool held, bytes calldata decryptionProof) external nonReentrant {
         Order storage o = _orders[orderId];
         require(o.status == Status.SettlementPending, "settlement not pending");
+        require(o.settlementTransfersDone, "transfers not done");
         _verifyPublicFlag(o.settlementFlag, held, decryptionProof);
 
         if (held) {
@@ -387,16 +429,17 @@ contract BlindDock is ZamaMultiChainConfig {
         require(msg.sender == o.supplier, "only supplier");
         require(block.timestamp <= o.disputeDeadline, "dispute deadline passed");
 
-        euint64 toBuyer = _send(o.buyer, o.heldAmount);
-        euint64 zero = FHE.asEuint64(0);
-        FHE.allowThis(zero);
+        euint64 zero = _zero();
         o.awardedQty = zero;
         o.resolutionToSupplier = zero;
-        o.resolutionToBuyer = toBuyer;
-        o.status = Status.Resolved;
+        o.resolutionToBuyer = o.heldAmount;
+        o.resolutionType = 1;
+        o.resolutionPaidSupplier = zero;
+        o.resolutionPaidBuyer = _trySend(o.buyer, o.heldAmount);
+        _setResolutionCompleteFlag(o);
+        o.status = Status.ResolutionPending;
         _allowDisputeResult(o, zero);
-        _allowDisputeResult(o, toBuyer);
-        emit DisputeResolved(orderId, 1);
+        _allowDisputeResult(o, o.heldAmount);
     }
 
     function auditorAward(uint256 orderId, externalEuint64 awardQty_, bytes calldata inputProof)
@@ -412,21 +455,23 @@ contract BlindDock is ZamaMultiChainConfig {
         FHE.allowThis(awardQty);
         FHE.allow(awardQty, o.auditor);
         euint64 awardedQty = FHE.min(awardQty, o.heldQty);
+        euint64 supplierTarget = FHE.mul(awardedQty, o.unitPrice);
+        euint64 buyerTarget = FHE.sub(o.heldAmount, supplierTarget);
         FHE.allowThis(awardedQty);
-
-        euint64 awardAmount = FHE.mul(awardedQty, o.unitPrice);
-        euint64 toSupplier = _send(o.supplier, awardAmount);
-        euint64 buyerReq = FHE.sub(o.heldAmount, toSupplier);
-        euint64 toBuyer = _send(o.buyer, buyerReq);
+        FHE.allowThis(supplierTarget);
+        FHE.allowThis(buyerTarget);
 
         o.awardedQty = awardedQty;
-        o.resolutionToSupplier = toSupplier;
-        o.resolutionToBuyer = toBuyer;
-        o.status = Status.Resolved;
+        o.resolutionToSupplier = supplierTarget;
+        o.resolutionToBuyer = buyerTarget;
+        o.resolutionType = 2;
+        o.resolutionPaidSupplier = _trySend(o.supplier, supplierTarget);
+        o.resolutionPaidBuyer = _trySend(o.buyer, buyerTarget);
+        _setResolutionCompleteFlag(o);
+        o.status = Status.ResolutionPending;
         _allowDisputeResult(o, awardedQty);
-        _allowDisputeResult(o, toSupplier);
-        _allowDisputeResult(o, toBuyer);
-        emit DisputeResolved(orderId, 2);
+        _allowDisputeResult(o, supplierTarget);
+        _allowDisputeResult(o, buyerTarget);
     }
 
     function resolveAuditorTimeout(uint256 orderId) external nonReentrant {
@@ -434,21 +479,50 @@ contract BlindDock is ZamaMultiChainConfig {
         require(o.status == Status.Disputed, "not disputed");
         require(block.timestamp > o.disputeDeadline, "dispute deadline not passed");
 
-        euint64 supplierReq = FHE.div(o.heldAmount, uint64(2));
-        euint64 toSupplier = _send(o.supplier, supplierReq);
-        euint64 buyerReq = FHE.sub(o.heldAmount, toSupplier);
-        euint64 toBuyer = _send(o.buyer, buyerReq);
-        euint64 zero = FHE.asEuint64(0);
-        FHE.allowThis(zero);
+        euint64 supplierTarget = FHE.div(o.heldAmount, uint64(2));
+        euint64 buyerTarget = FHE.sub(o.heldAmount, supplierTarget);
+        FHE.allowThis(supplierTarget);
+        FHE.allowThis(buyerTarget);
+        euint64 zero = _zero();
 
         o.awardedQty = zero;
-        o.resolutionToSupplier = toSupplier;
-        o.resolutionToBuyer = toBuyer;
-        o.status = Status.Resolved;
+        o.resolutionToSupplier = supplierTarget;
+        o.resolutionToBuyer = buyerTarget;
+        o.resolutionType = 3;
+        o.resolutionPaidSupplier = _trySend(o.supplier, supplierTarget);
+        o.resolutionPaidBuyer = _trySend(o.buyer, buyerTarget);
+        _setResolutionCompleteFlag(o);
+        o.status = Status.ResolutionPending;
         _allowDisputeResult(o, zero);
-        _allowDisputeResult(o, toSupplier);
-        _allowDisputeResult(o, toBuyer);
-        emit DisputeResolved(orderId, 3);
+        _allowDisputeResult(o, supplierTarget);
+        _allowDisputeResult(o, buyerTarget);
+    }
+
+    function retryResolution(uint256 orderId) external nonReentrant {
+        Order storage o = _orders[orderId];
+        require(o.status == Status.ResolutionPending, "resolution not pending");
+
+        euint64 outstandingSupplier = FHE.sub(o.resolutionToSupplier, o.resolutionPaidSupplier);
+        euint64 outstandingBuyer = FHE.sub(o.resolutionToBuyer, o.resolutionPaidBuyer);
+        euint64 newPaidSupplier = FHE.add(o.resolutionPaidSupplier, _trySend(o.supplier, outstandingSupplier));
+        euint64 newPaidBuyer = FHE.add(o.resolutionPaidBuyer, _trySend(o.buyer, outstandingBuyer));
+        FHE.allowThis(newPaidSupplier);
+        FHE.allowThis(newPaidBuyer);
+        o.resolutionPaidSupplier = newPaidSupplier;
+        o.resolutionPaidBuyer = newPaidBuyer;
+        _setResolutionCompleteFlag(o);
+    }
+
+    function finalizeResolution(uint256 orderId, bool complete, bytes calldata decryptionProof)
+        external
+        nonReentrant
+    {
+        Order storage o = _orders[orderId];
+        require(o.status == Status.ResolutionPending, "resolution not pending");
+        _verifyPublicFlag(o.settlementFlag, complete, decryptionProof);
+        require(complete, "resolution incomplete");
+        o.status = Status.Resolved;
+        emit DisputeResolved(orderId, o.resolutionType);
     }
 
     function cancelUnaccepted(uint256 orderId) external nonReentrant {
@@ -483,25 +557,26 @@ contract BlindDock is ZamaMultiChainConfig {
         w.payReq = FHE.mul(w.accepted, o.unitPrice);
         w.heldReq = FHE.mul(w.heldQty, o.unitPrice);
         w.refundReq = FHE.sub(FHE.sub(o.escrowAmount, w.payReq), w.heldReq);
-        w.paidOut = _send(o.supplier, w.payReq);
-        w.refundedOut = _send(o.buyer, w.refundReq);
-        w.remaining = FHE.sub(FHE.sub(o.escrowAmount, w.paidOut), w.refundedOut);
-        w.heldFlag = FHE.gt(w.remaining, uint64(0));
-        FHE.allowThis(w.remaining);
-        FHE.allowThis(w.heldFlag);
-        FHE.makePubliclyDecryptable(w.heldFlag);
+        FHE.allowThis(w.payReq);
+        FHE.allowThis(w.heldReq);
+        FHE.allowThis(w.refundReq);
+        w.paidOut = _trySend(o.supplier, w.payReq);
+        w.refundedOut = _trySend(o.buyer, w.refundReq);
 
         o.accepted = w.accepted;
         o.heldQty = w.heldQty;
-        o.heldAmount = w.remaining;
+        o.heldAmount = w.heldReq;
         o.paidOut = w.paidOut;
         o.refundedOut = w.refundedOut;
-        o.settlementFlag = w.heldFlag;
+        o.payRequest = w.payReq;
+        o.refundRequest = w.refundReq;
+        o.settlementTransfersDone = false;
+        _setSettlementCompleteFlag(o);
         o.status = Status.SettlementPending;
 
         _allowBoth(o, w.accepted);
         _allowBoth(o, w.heldQty);
-        _allowBoth(o, w.remaining);
+        _allowBoth(o, w.heldReq);
         _allowBoth(o, w.paidOut);
         _allowBoth(o, w.refundedOut);
         emit SettlementStarted(orderId);
@@ -532,11 +607,45 @@ contract BlindDock is ZamaMultiChainConfig {
         emit OrderCancelled(orderId, reason);
     }
 
+    function _zero() internal returns (euint64 zero) {
+        zero = FHE.asEuint64(0);
+        FHE.allowThis(zero);
+    }
+
+    function _setSettlementCompleteFlag(Order storage o) internal {
+        ebool payComplete = FHE.eq(o.paidOut, o.payRequest);
+        ebool refundComplete = FHE.eq(o.refundedOut, o.refundRequest);
+        ebool flag = FHE.and(payComplete, refundComplete);
+        FHE.allowThis(flag);
+        FHE.makePubliclyDecryptable(flag);
+        o.settlementFlag = flag;
+    }
+
+    function _setResolutionCompleteFlag(Order storage o) internal {
+        ebool supplierComplete = FHE.eq(o.resolutionPaidSupplier, o.resolutionToSupplier);
+        ebool buyerComplete = FHE.eq(o.resolutionPaidBuyer, o.resolutionToBuyer);
+        ebool flag = FHE.and(supplierComplete, buyerComplete);
+        FHE.allowThis(flag);
+        FHE.makePubliclyDecryptable(flag);
+        o.settlementFlag = flag;
+    }
+
     function _send(address to, euint64 amount) internal returns (euint64 sent) {
         FHE.allowThis(amount);
         FHE.allowTransient(amount, address(token));
         sent = token.confidentialTransfer(to, amount);
         FHE.allowThis(sent);
+    }
+
+    function _trySend(address to, euint64 amount) internal returns (euint64 sent) {
+        FHE.allowThis(amount);
+        FHE.allowTransient(amount, address(token));
+        try token.confidentialTransfer(to, amount) returns (euint64 moved) {
+            FHE.allowThis(moved);
+            sent = moved;
+        } catch {
+            sent = _zero();
+        }
     }
 
     function _allowBoth(Order storage o, euint64 value) internal {

@@ -8,8 +8,25 @@ import {ZamaMultiChainConfig} from "@fhevm/solidity/config/ZamaConfig.sol";
 contract MockConfidentialToken is ZamaMultiChainConfig {
     mapping(address => euint64) private _balances;
     mapping(address => mapping(address => uint48)) private _operators;
+    uint8 private _failureMode;
+    uint256 private _failureRemaining;
+    address private _failureRecipient;
 
     event OperatorSet(address indexed holder, address indexed operator, uint48 until);
+
+    function setTransferFailure(uint8 mode, uint256 count, address recipient) external {
+        require(mode == 1 || mode == 2, "bad mode");
+        require(count > 0, "zero count");
+        _failureMode = mode;
+        _failureRemaining = count;
+        _failureRecipient = recipient;
+    }
+
+    function clearTransferFailure() external {
+        _failureMode = 0;
+        _failureRemaining = 0;
+        _failureRecipient = address(0);
+    }
 
     function decimals() external pure returns (uint8) {
         return 6;
@@ -65,6 +82,24 @@ contract MockConfidentialToken is ZamaMultiChainConfig {
     }
 
     function _update(address from, address to, euint64 amount) internal returns (euint64 transferred) {
+        if (_failureMode != 0 && _failureRemaining != 0) {
+            if (_failureRecipient == address(0) || _failureRecipient == to) {
+                uint8 mode = _failureMode;
+                _failureRemaining -= 1;
+                if (_failureRemaining == 0) {
+                    _failureMode = 0;
+                    _failureRecipient = address(0);
+                }
+                if (mode == 2) revert("mock transfer failure");
+                euint64 zero = FHE.asEuint64(0);
+                FHE.allowThis(zero);
+                FHE.allow(zero, msg.sender);
+                FHE.allow(zero, from);
+                FHE.allow(zero, to);
+                return zero;
+            }
+        }
+
         ebool sufficient = FHE.ge(_balances[from], amount);
         euint64 moved = FHE.select(sufficient, amount, FHE.asEuint64(0));
 

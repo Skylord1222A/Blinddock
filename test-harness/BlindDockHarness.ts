@@ -1,4 +1,4 @@
-import type { Hex } from 'viem';
+import { zeroAddress, type Hex } from 'viem';
 
 export const K = {
   ordered: 0,
@@ -246,6 +246,15 @@ export async function deployDock(connection: any) {
     await asDriver.write.submitDriverCount([BigInt(orderId), enc.handles[0], enc.proof]);
   };
 
+  const completeSettlement = async (orderId: bigint | number, caller: any = buyer) => {
+    const asCaller = await dockFor(caller);
+    const completion = await decryptPublicBool(await getHandle(orderId, K.settlementFlag));
+    await asCaller.write.finalizeSettlementTransfers([BigInt(orderId), completion.value, completion.proof]);
+    const held = await decryptPublicBool(await getHandle(orderId, K.settlementFlag));
+    await asCaller.write.finalizeSettlement([BigInt(orderId), held.value, held.proof]);
+    return held.value;
+  };
+
   const finishSettlement = async (orderId: bigint | number, opts: { caller?: any; expire?: boolean } = {}) => {
     const caller = opts.caller ?? buyer;
     const asCaller = await dockFor(caller);
@@ -254,26 +263,40 @@ export async function deployDock(connection: any) {
     } else {
       await asCaller.write.settle([BigInt(orderId)]);
     }
-    const handle = await getHandle(orderId, K.settlementFlag);
-    const { value, proof } = await decryptPublicBool(handle);
-    await asCaller.write.finalizeSettlement([BigInt(orderId), value, proof]);
-    return value;
+    return completeSettlement(orderId, caller);
+  };
+
+  const finishResolution = async (orderId: bigint | number, caller: any = buyer) => {
+    const asCaller = await dockFor(caller);
+    const completion = await decryptPublicBool(await getHandle(orderId, K.settlementFlag));
+    await asCaller.write.finalizeResolution([BigInt(orderId), completion.value, completion.proof]);
   };
 
   const resolveSupplierAccept = async (orderId: bigint | number) => {
     const asSupplier = await dockFor(supplier);
     await asSupplier.write.supplierAcceptHeld([BigInt(orderId)]);
+    await finishResolution(orderId, supplier);
   };
 
   const resolveAuditorAward = async (orderId: bigint | number, awardQty: bigint) => {
     const enc = await encryptValues(auditor, [awardQty]);
     const asAuditor = await dockFor(auditor);
     await asAuditor.write.auditorAward([BigInt(orderId), enc.handles[0], enc.proof]);
+    await finishResolution(orderId, auditor);
   };
 
   const resolveAuditorTimeout = async (orderId: bigint | number, caller: any = outsider) => {
     const asCaller = await dockFor(caller);
     await asCaller.write.resolveAuditorTimeout([BigInt(orderId)]);
+    await finishResolution(orderId, caller);
+  };
+
+  const setTransferFailure = async (mode: 1 | 2, count: number, recipient?: `0x${string}`) => {
+    await token.write.setTransferFailure([mode, BigInt(count), recipient ?? zeroAddress]);
+  };
+
+  const clearTransferFailure = async () => {
+    await token.write.clearTransferFailure();
   };
 
   const expectRevert = async (action: () => Promise<unknown>, label = 'expected revert') => {
@@ -319,9 +342,13 @@ export async function deployDock(connection: any) {
     submitClerkCount,
     submitDriverCount,
     finishSettlement,
+    completeSettlement,
+    finishResolution,
     resolveSupplierAccept,
     resolveAuditorAward,
     resolveAuditorTimeout,
+    setTransferFailure,
+    clearTransferFailure,
     expectRevert,
   };
 }

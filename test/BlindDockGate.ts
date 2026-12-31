@@ -6,7 +6,7 @@ import type { Hex } from 'viem';
 
 // The cleartext mock KMSVerifier rejects a permit whose startTimestamp leads the local chain timestamp.
 const realDateNow = Date.now.bind(Date);
-Date.now = () => realDateNow() - 60_000;
+Date.now = () => realDateNow() - 3_600_000;
 
 void describe('BlindDockGate local mock preflight (NOT live gate evidence)', async function () {
   const connection = await network.create();

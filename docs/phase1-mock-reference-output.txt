@@ -12,7 +12,7 @@ Running node:test tests
 [mock reference] case 100/100: pattern=both resolution=0 totalSupplierDelta=1526384086734482
 [mock reference] PASS seed=0xb11d0c stats={"cases":100,"invalidRange":4,"underfunded":6,"funded":90,"bothPresent":60,"missingClerk":10,"missingDriver":10,"missingBoth":10,"settled":23,"resolvedSupplierAccept":21,"resolvedAuditorAward":23,"resolvedTimeout":23,"zeroHeld":23}
   BlindDock fixed-seed reference suite (local mock, NOT live evidence)
-    ✔ matches plaintext reference for 100 fixed-seed cases (154048ms)
+    ✔ matches plaintext reference for 100 fixed-seed cases (140866ms)
 
 
 1 passing (1 nodejs)
