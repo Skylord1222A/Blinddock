@@ -144,13 +144,18 @@ function priceEvent(eventName, args) {
   if (eventName === 'FheRand' || eventName === 'FheRandBounded') {
     return { hcu: getHCU(eventName, typeOfHandle(result)), result, inputs: [] };
   }
-  if (eventName === 'FheSum' || eventName === 'FheIsIn') {
-    const values = eventName === 'FheSum' ? args.values : [args.value];
-    const n = eventName === 'FheSum' ? args.values.length : args.values.length;
+  if (eventName === 'FheIsIn') {
     return {
-      hcu: getHCU(eventName, typeOfHandle(eventName === 'FheSum' ? result : args.value), { n }),
+      hcu: getHCU(eventName, typeOfHandle(args.value), { n: args.values.length }),
       result,
-      inputs: values,
+      inputs: [args.value, ...args.values],
+    };
+  }
+  if (eventName === 'FheSum') {
+    return {
+      hcu: getHCU(eventName, typeOfHandle(result), { n: args.values.length }),
+      result,
+      inputs: args.values,
     };
   }
   if (eventName === 'FheDiv' || eventName === 'FheRem') {
@@ -315,16 +320,35 @@ async function main() {
       return;
     }
 
+    const chain = {
+      ...bscTestnetFhe,
+      network: RPC_URL,
+      keyVerification: {
+        ...bscTestnetFhe.keyVerification,
+        chain: { ...bscTestnetFhe.keyVerification.chain, network: SEPOLIA_RPC_URL },
+      },
+    };
+    evidence.fheConfig = jsonSafe({
+      preset: 'bscTestnet',
+      chainId: chain.id,
+      gatewayChainId: chain.gatewayChainId,
+      relayerUrl: chain.relayerUrl,
+      presetBscRpcUrl: bscTestnetFhe.network,
+      usedBscRpcUrl: chain.network,
+      aclContractAddress: chain.aclContractAddress,
+      kmsContractAddress: chain.kmsContractAddress,
+      inputVerifierContractAddress: chain.inputVerifierContractAddress,
+      verifyingContractAddressDecryption: chain.verifyingContractAddressDecryption,
+      verifyingContractAddressInputVerification: chain.verifyingContractAddressInputVerification,
+      registryAddress: chain.registryAddress,
+      keyVerificationChainId: chain.keyVerification.chain.id,
+      keyVerificationContract: chain.keyVerification.chain.keyVerification.contract,
+      presetSepoliaRpcUrl: bscTestnetFhe.keyVerification.chain.network,
+      usedSepoliaRpcUrl: chain.keyVerification.chain.network,
+    });
+
     const makeSdk = (account) => {
       const walletClient = createWalletClient({ account, chain: bscTestnetViem, transport });
-      const chain = {
-        ...bscTestnetFhe,
-        network: RPC_URL,
-        keyVerification: {
-          ...bscTestnetFhe.keyVerification,
-          chain: { ...bscTestnetFhe.keyVerification.chain, network: SEPOLIA_RPC_URL },
-        },
-      };
       const config = createConfig({
         chains: [chain],
         publicClient,
