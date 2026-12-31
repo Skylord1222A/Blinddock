@@ -551,6 +551,15 @@ async function main() {
     });
     console.log('wrapped', FUND.toString(), 'cUSDC to gate tx', wrapReceipt.transactionHash);
 
+    const readConfidentialBalance = (account) =>
+      publicClient.readContract({
+        address: CUSDC,
+        abi: wrapperAbi,
+        functionName: 'confidentialBalanceOf',
+        args: [account],
+      });
+    const supplierBalanceBeforeHandle = await readConfidentialBalance(supplierAccount.address);
+
     const encryptStart = Date.now();
     const encrypted = await buyerSdk.encrypt({
       values: [
@@ -631,26 +640,39 @@ async function main() {
     }
     evidence.decryptions = roleDecrypts;
 
-    const supplierBalanceHandle = await publicClient.readContract({
-      address: CUSDC,
-      abi: wrapperAbi,
-      functionName: 'confidentialBalanceOf',
-      args: [supplierAccount.address],
-    });
+    const supplierBalanceAfterHandle = await readConfidentialBalance(supplierAccount.address);
     const balanceStart = Date.now();
     const balanceRecord = await supplierSdk.decryption.decryptValues([
-      { encryptedValue: supplierBalanceHandle, contractAddress: CUSDC },
+      { encryptedValue: supplierBalanceBeforeHandle, contractAddress: CUSDC },
+      { encryptedValue: supplierBalanceAfterHandle, contractAddress: CUSDC },
     ]);
-    const supplierBalance = toBigIntValue(clearOf(balanceRecord, supplierBalanceHandle));
+    const supplierBalanceBefore = toBigIntValue(clearOf(balanceRecord, supplierBalanceBeforeHandle));
+    const supplierBalanceAfter = toBigIntValue(clearOf(balanceRecord, supplierBalanceAfterHandle));
+    const supplierBalanceDelta = supplierBalanceAfter - supplierBalanceBefore;
     const balanceMs = Date.now() - balanceStart;
-    if (supplierBalance !== EXPECTED_PAY) throw new Error(`Supplier cUSDC balance ${supplierBalance} != ${EXPECTED_PAY}`);
+    if (supplierBalanceDelta !== EXPECTED_PAY) {
+      throw new Error(
+        `Supplier cUSDC balance delta ${supplierBalanceDelta} != ${EXPECTED_PAY} (before ${supplierBalanceBefore}, after ${supplierBalanceAfter})`,
+      );
+    }
     evidence.supplierBalance = jsonSafe({
-      handle: supplierBalanceHandle,
-      clearValue: supplierBalance,
+      beforeHandle: supplierBalanceBeforeHandle,
+      afterHandle: supplierBalanceAfterHandle,
+      beforeClearValue: supplierBalanceBefore,
+      afterClearValue: supplierBalanceAfter,
+      deltaClearValue: supplierBalanceDelta,
       durationMs: balanceMs,
       address: supplierAccount.address,
     });
-    console.log('supplier cUSDC balance', supplierBalance.toString(), 'in', balanceMs, 'ms');
+    console.log(
+      'supplier cUSDC balance before/after/delta',
+      supplierBalanceBefore.toString(),
+      supplierBalanceAfter.toString(),
+      supplierBalanceDelta.toString(),
+      'in',
+      balanceMs,
+      'ms',
+    );
 
     const unauthorized = { attempted: true, failed: false };
     const outsiderStart = Date.now();
