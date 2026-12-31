@@ -235,4 +235,73 @@ The buyer wallet needs tBNB for gas (0.02 tBNB funded all attempts here). The li
 - This machine's clock led the relayer by ~7m12–14s. The live script compensates by shifting SDK `Date.now` backward (with a 60 s safety margin) only when needed. This is a test-harness workaround, not a product feature; frontend/Phase 2 flows must not assume local clock accuracy.
 - Live decryption timing (4–10 s per role in this environment) and relayer availability are external dependencies; `sdk.encrypt` took 25–41 s.
 - High-level `@zama-fhe/sdk@3.10.0` ran its nested `@fhevm/sdk@0.13.9` at runtime; top-level `@fhevm/sdk@0.14.9` is also installed. Re-check SDK compatibility before Phase 2/3.
-- No Phase 1 work has started. Phase 1 waits for explicit approval after this Phase 0 report.
+- At Phase 0 completion no Phase 1 work had started; Phase 1 local mock results are recorded in section 8 below.
+
+## 8. Phase 1 local mock evidence (2026-12-31) — NOT live / NOT real FHE
+
+- **Scope:** Phase 1 contract and local mock tests only. Phase 0 sections above are unchanged. No Phase 2 deployment or live delivery run has happened.
+- **Contract commit:** `113648a9226c6b38eb56ff2c228d22a058e2ef14` (`Implement BlindDock encrypted order and settlement contract`).
+- **Test/harness commit:** `6ea3054779bf8eca2c62ca63ff30005c258f577a` (`Add Phase 1 local mock harness, focused suite, and 100-case reference suite`).
+- **Build:** Solidity `0.8.27`, `evmVersion: cancun`, optimizer enabled `runs: 200`. Deployed bytecode `17,094` bytes, init code `18,586` bytes (both below EIP-170 `24,576`).
+- **Environment:** Hardhat 3 cleartext mock network with `@fhevm/hardhat-plugin-v3@0.14.2` and the local `contracts/mocks/MockConfidentialToken.sol`. The mock token is not ERC-7984 and the cleartext network does not execute real Zama FHE. `Date.now` is shifted backward 60 s only inside the local mock tests to match chain time.
+- **Result:** **PASS local mock only.** `npx eslint .` and `npm run build:ts` pass. `prettier --check` still reports pre-existing formatting issues (including `docs/EVIDENCE.md` and the raw Phase 0 JSON evidence, which was intentionally not reformatted), so full `npm run lint` is not claimed green.
+
+### Focused suite and Phase 0 local preflight
+
+Command:
+
+```bash
+npx hardhat test test/BlindDock.ts test/BlindDockGate.ts
+```
+
+Result: `14 passing (14 nodejs)` — 13 Phase 1 focused tests plus the Phase 0 local mock preflight. Raw output: `docs/phase1-focused-output.txt`.
+
+The 13 focused local mock tests cover:
+
+- exact 100/100 counts at 10 cUSDC with duplicate, wrong-wallet and double-settle guards;
+- agreed shortage 92/92 with unused escrow refunded;
+- counts disagree 92/95: held `3` items / `30,000,000` base units, supplier accepts held;
+- missing driver count: holds `billable`, never settles on the single clerk count, auditor award `92` splits `920,000,000` supplier / `80,000,000` buyer;
+- missing both counts with billed `80`: refunds `200,000,000`, holds `800,000,000`, auditor award `50`;
+- auditor timeout on `1 @ 3` base units: supplier `1`, buyer `2` (odd base unit to buyer);
+- supplier never accepts / accepts and never dispatches: full refund and idempotent `retryRefund`;
+- zero-value transfers and overbilled settlement;
+- underfunded `poorBuyer` explicit `FailedFunding` without touching another order's escrow;
+- out-of-range encrypted quantity/price clamped to zero and `FailedFunding`;
+- operator prerequisite and create/accept guards;
+- stored public-flag proof verification: valid proof accepted; dummy proof, wrong boolean, and proof copied from another order's handle rejected for both funding and settlement flags;
+- minimum ACL before and after dispute: clerk/driver only own count; buyer/supplier cannot decrypt blind counts; auditor sees dispute records only after `Disputed` and never `paidOut`/`refundedOut`; outsider denied.
+
+### Fixed-seed 100-case reference suite
+
+Command:
+
+```bash
+npm run phase1:reference
+# equivalent: npx hardhat test test/BlindDockReference.ts
+```
+
+Result: `1 passing (1 nodejs)` in `154,048 ms`. Seed `0xb11d0c`; default case count `100` (not set through environment in this run). Exact raw output: `docs/phase1-mock-reference-output.txt`.
+
+Summary printed by the run:
+
+```text
+[mock reference] PASS seed=0xb11d0c stats={"cases":100,"invalidRange":4,"underfunded":6,"funded":90,"bothPresent":60,"missingClerk":10,"missingDriver":10,"missingBoth":10,"settled":23,"resolvedSupplierAccept":21,"resolvedAuditorAward":23,"resolvedTimeout":23,"zeroHeld":23}
+```
+
+Each case compares the encrypted contract output against a plaintext reference and asserts:
+
+- `escrow`, `billable`, `accepted`, `heldQty`, `heldAmount`, `paidOut`, `refundedOut` match the reference;
+- when held, `awardedQty`, `resolutionToSupplier`, `resolutionToBuyer` match the reference;
+- accounting invariants `paidOut + refundedOut + heldAmount = escrow` and (when held) `resolutionToSupplier + resolutionToBuyer = heldAmount`;
+- actual mock-token balance delta matches the supplier's final expected payout and the buyer's net outflow on every funded case;
+- invalid-range and underfunded cases decrypt zero result handles and leave buyer/supplier token balances unchanged.
+
+The 90 funded reference cases exercise: 60 with both counts present, 10 missing clerk, 10 missing driver, 10 missing both counts; among them 23 `Settled` with zero held, 21 supplier accepts held, 23 auditor awards, and 23 auditor timeouts. Truth table, guards and privacy notes: `docs/TRUTH_TABLE.md`.
+
+### What this local mock evidence does NOT prove
+
+- It does not prove real Zama FHE execution, live cUSDCMock `confidentialTransferFrom`/operator behavior, live zero/insufficient transfer return values, gateway proof verification on BSC testnet, gas/HCU costs, or live ACL denial. Those are Phase 2 work on chain 97.
+- The mock token was extended with local-only `setOperator`/`isOperator` and `confidentialTransferFrom` helpers to exercise the contract's operator flow; it remains a local mock.
+- External token failure modes (cUSDCMock owner pause/block/upgrade/observer) are trust assumptions; `heldAmount` always tracks actual remaining contract escrow, and `retryRefund` covers failed-funding/cancelled refunds only. These belong in the Phase 4 threat model.
+- No Phase 2 deployment has started.

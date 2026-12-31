@@ -1,0 +1,25 @@
+No contracts to compile
+Running node:test tests
+
+  BlindDock local mock suite (NOT live evidence)
+    ✔ settles an exact count and enforces duplicate/role/state guards (2382ms)
+    ✔ settles an agreed shortage as fully settled with unused escrow refunded (997ms)
+    ✔ holds only the disputed difference for counts 92/95 and supplier accepts held (1289ms)
+    ✔ handles missing driver count: holds billable, never uses single count, auditor awards 92 (1334ms)
+    ✔ handles missing both counts: refunds unbilled escrow, holds billable, auditor awards (1148ms)
+    ✔ auditor timeout splits held 50/50 with odd base unit to buyer and expires actions first (1116ms)
+    ✔ refunds full escrow when supplier never accepts or never dispatches, and retryRefund is idempotent (1086ms)
+    ✔ handles zero-value transfers and overbilled settlement (1632ms)
+    ✔ rejects underfunded orders as explicit failed funding without touching other escrow (1161ms)
+    ✔ rejects out-of-range quantity and price as failed funding (1500ms)
+    ✔ enforces operator prerequisite and create/accept guards (379ms)
+    ✔ verifies KMS proofs for funding and settlement flags and rejects bad proofs (1017ms)
+    ✔ keeps minimum ACL per role before and after a dispute (1580ms)
+
+local mock preflight: outsider decrypt failed = true
+  BlindDockGate local mock preflight (NOT live gate evidence)
+    ✔ computes min(100, 92, 92) x 10 cUSDC and transfers 920 cUSDC (451ms)
+
+
+14 passing (14 nodejs)
+

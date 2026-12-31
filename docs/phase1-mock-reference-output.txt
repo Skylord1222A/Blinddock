@@ -1,0 +1,19 @@
+No contracts to compile
+Running node:test tests
+
+[mock reference] case 20/100: pattern=both resolution=1 totalSupplierDelta=228137956273160
+[mock reference] case 30/100: pattern=missingClerk resolution=2 totalSupplierDelta=575313222893865
+[mock reference] case 40/100: pattern=missingDriver resolution=0 totalSupplierDelta=747382773243482
+[mock reference] case 50/100: pattern=missingBoth resolution=1 totalSupplierDelta=1078495927718797
+[mock reference] case 60/100: pattern=both resolution=2 totalSupplierDelta=1170705647159180
+[mock reference] case 70/100: pattern=both resolution=none totalSupplierDelta=1171346180554250
+[mock reference] case 80/100: pattern=both resolution=1 totalSupplierDelta=1171549218229680
+[mock reference] case 90/100: pattern=both resolution=2 totalSupplierDelta=1319649627734889
+[mock reference] case 100/100: pattern=both resolution=0 totalSupplierDelta=1526384086734482
+[mock reference] PASS seed=0xb11d0c stats={"cases":100,"invalidRange":4,"underfunded":6,"funded":90,"bothPresent":60,"missingClerk":10,"missingDriver":10,"missingBoth":10,"settled":23,"resolvedSupplierAccept":21,"resolvedAuditorAward":23,"resolvedTimeout":23,"zeroHeld":23}
+  BlindDock fixed-seed reference suite (local mock, NOT live evidence)
+    ✔ matches plaintext reference for 100 fixed-seed cases (154048ms)
+
+
+1 passing (1 nodejs)
+
