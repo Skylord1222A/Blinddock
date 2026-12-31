@@ -20,7 +20,9 @@
     "prettier:write": "prettier --write \"**/*.{js,json,md,ts,yml}\"",
     "test": "hardhat test",
     "phase0:local": "hardhat test test/BlindDockGate.ts",
-    "phase0:live": "node scripts/phase0-live.mjs"
+    "phase0:live": "node scripts/phase0-live.mjs",
+    "phase1:focused": "hardhat test test/BlindDock.ts",
+    "phase1:reference": "hardhat test test/BlindDockReference.ts"
   },
   "dependencies": {
     "@fhevm/solidity": "0.14.9",

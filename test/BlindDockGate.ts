@@ -39,9 +39,9 @@ void describe('BlindDockGate local mock preflight (NOT live gate evidence)', asy
 
     await gate.write.run([ordered, clerk, driver, price, encrypted.inputProof]);
 
-    const lowestHandle = (await gate.read.lowestQty()) as Hex;
-    const paymentHandle = (await gate.read.payment()) as Hex;
-    const transferredHandle = (await gate.read.transferred()) as Hex;
+    const lowestHandle = await gate.read.lowestQty();
+    const paymentHandle = await gate.read.payment();
+    const transferredHandle = await gate.read.transferred();
     assert.equal(await gate.read.executed(), true);
 
     for (const user of [buyer, supplier, auditor]) {
@@ -65,7 +65,7 @@ void describe('BlindDockGate local mock preflight (NOT live gate evidence)', asy
       assert.equal(moved, 920_000_000n);
     }
 
-    const supplierBalanceHandle = (await token.read.confidentialBalanceOf([supplier.account.address])) as Hex;
+    const supplierBalanceHandle = await token.read.confidentialBalanceOf([supplier.account.address]);
     const supplierBalance = await fhevm.helpers.decryptUint64({
       euint64: supplierBalanceHandle,
       contractAddress: token.address,
