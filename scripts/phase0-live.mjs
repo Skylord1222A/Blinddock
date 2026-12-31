@@ -1,4 +1,5 @@
 import 'dotenv/config';
+import { execSync } from 'node:child_process';
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
 import {
@@ -234,6 +235,66 @@ function toBigIntValue(value) {
   return BigInt(value);
 }
 
+function gitEvidence() {
+  try {
+    const commit = execSync('git rev-parse HEAD', { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+    const trackedDirty =
+      execSync('git status --porcelain --untracked-files=no', { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim()
+        .length > 0;
+    return { commit, trackedDirty };
+  } catch {
+    return null;
+  }
+}
+
+// The SDK signs a user-decryption permit with startTimestamp = Date.now(). This machine's clock
+// can lead the relayer's clock, so the relayer rejects the permit as "Timestamp must not be in
+// the future". Shift Date.now backward only when local time leads the relayer HTTP Date header.
+async function alignSdkClock(evidence, fallbackBlockTimestampSec) {
+  const localMs = Date.now();
+  const safetyMarginMs = 60_000;
+  let relayerDateHeader = null;
+  let relayerMs = null;
+  let relayerStatus = null;
+  try {
+    const response = await fetch(`${bscTestnetFhe.relayerUrl}/v2/keyurl`, {
+      method: 'GET',
+      signal: AbortSignal.timeout(30_000),
+    });
+    relayerStatus = response.status;
+    relayerDateHeader = response.headers.get('date');
+    await response.text().catch(() => {});
+    const parsed = relayerDateHeader ? Date.parse(relayerDateHeader) : NaN;
+    if (Number.isFinite(parsed)) relayerMs = parsed;
+  } catch (error) {
+    evidence.clockSync = { error: String(error?.message ?? error).slice(0, 300) };
+  }
+  const chainMs = fallbackBlockTimestampSec !== null ? Number(fallbackBlockTimestampSec) * 1000 : null;
+  const referenceMs = relayerMs ?? chainMs;
+  let appliedOffsetMs = 0;
+  if (referenceMs !== null && localMs > referenceMs) {
+    appliedOffsetMs = referenceMs - localMs - safetyMarginMs;
+    const realDateNow = Date.now.bind(Date);
+    Date.now = () => realDateNow() + appliedOffsetMs;
+  }
+  evidence.clockSync = {
+    ...(evidence.clockSync ?? {}),
+    relayerStatus,
+    relayerDateHeader,
+    relayerMs,
+    chainBlockTimestampMs: chainMs,
+    localMs,
+    localMinusRelayerMs: relayerMs !== null ? localMs - relayerMs : null,
+    localMinusChainMs: chainMs !== null ? localMs - chainMs : null,
+    safetyMarginMs,
+    appliedOffsetMs,
+    reference: relayerMs !== null ? 'relayer-http-date' : chainMs !== null ? 'chain-block-timestamp' : 'local-only',
+    note: 'Date.now shifted backward only when local clock leads reference clock',
+  };
+  console.log('clock sync', JSON.stringify(evidence.clockSync));
+  return evidence.clockSync;
+}
+
 function txSummary(receipt, label, extra = {}) {
   const gasUsed = receipt.gasUsed;
   const effectiveGasPrice = receipt.effectiveGasPrice;
@@ -267,6 +328,7 @@ async function main() {
     steps: {},
     checks: {},
     failures: [],
+    git: gitEvidence(),
   };
 
   let buyerSdk;
@@ -307,8 +369,15 @@ async function main() {
 
     const chainId = await publicClient.getChainId();
     const blockNumber = await publicClient.getBlockNumber();
+    const latestBlock = await publicClient.getBlock({ blockNumber });
     const buyerTbnb = await publicClient.getBalance({ address: buyerAccount.address });
-    evidence.chain = { chainId, blockNumber: blockNumber.toString(), rpcUrl: RPC_URL, buyerTbnbWei: buyerTbnb.toString() };
+    evidence.chain = {
+      chainId,
+      blockNumber: blockNumber.toString(),
+      blockTimestamp: latestBlock.timestamp.toString(),
+      rpcUrl: RPC_URL,
+      buyerTbnbWei: buyerTbnb.toString(),
+    };
     console.log('chainId', chainId, 'block', blockNumber.toString(), 'buyer', buyerAccount.address, 'tBNB', buyerTbnb.toString());
     if (chainId !== 97) throw new Error(`Expected chain 97, got ${chainId}`);
     if (buyerTbnb === 0n) {
@@ -319,6 +388,8 @@ async function main() {
       process.exitCode = 2;
       return;
     }
+
+    await alignSdkClock(evidence, latestBlock.timestamp);
 
     const chain = {
       ...bscTestnetFhe,
@@ -623,3 +694,5 @@ async function main() {
 }
 
 await main();
+await new Promise((resolve) => setTimeout(resolve, 150));
+process.exit(process.exitCode ?? 0);
