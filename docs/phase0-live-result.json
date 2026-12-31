@@ -1,0 +1,320 @@
+{
+  "phase": "Phase 0 gate",
+  "mode": "live bscTestnet (chain 97) with real Zama FHE host contracts",
+  "startedAt": "2026-12-31T01:58:13.122Z",
+  "inputs": {
+    "orderedQty": "100",
+    "clerkCount": "92",
+    "driverCount": "92",
+    "unitPriceBaseUnits": "10000000",
+    "expectedLowest": "92",
+    "expectedPaymentBaseUnits": "920000000",
+    "roundPreFundingBaseUnits": "5000000000"
+  },
+  "steps": {
+    "deploy": {
+      "label": "deploy BlindDockGate",
+      "txHash": "0xd50c9a001ff2ee0f82d1c35d9d194c106c04a580e5e72b821b7c5a7632327ccc",
+      "blockNumber": 151600098,
+      "status": "success",
+      "gasUsed": "931692",
+      "effectiveGasPriceWei": "100000000",
+      "feeWei": "93169200000000",
+      "contractAddress": "0x07f5457d18fe92c4f4159f98f040eb6f0fef6dc3"
+    },
+    "mintUnderlying": {
+      "label": "mint USDCMock to buyer",
+      "txHash": "0x53ccf9c0f4050b72062a1456cbbc1c905f3dc6b2a02cb43e48ad54905dd42d49",
+      "blockNumber": 151600105,
+      "status": "success",
+      "gasUsed": "52587",
+      "effectiveGasPriceWei": "100000000",
+      "feeWei": "5258700000000",
+      "amountBaseUnits": "5000000000",
+      "buyerUsdcBalanceBefore": "0"
+    },
+    "approveUnderlying": {
+      "label": "approve USDCMock to cUSDC wrapper",
+      "txHash": "0xd02208e5e2bb18fa5ec1ec8a89545afe347ff844412c823f07ddb3fcde02cba8",
+      "blockNumber": 151600110,
+      "status": "success",
+      "gasUsed": "46904",
+      "effectiveGasPriceWei": "100000000",
+      "feeWei": "4690400000000",
+      "allowanceAfter": "5000000000"
+    },
+    "wrap": {
+      "label": "wrap round 5,000 cUSDC directly to gate",
+      "txHash": "0x884691be134501863d4945d04495b46f494446ef9a2e83e58056c8abfea2c31b",
+      "blockNumber": 151600114,
+      "status": "success",
+      "gasUsed": "376973",
+      "effectiveGasPriceWei": "100000000",
+      "feeWei": "37697300000000",
+      "amountBaseUnits": "5000000000",
+      "buyerUsdcBalanceAfter": "0"
+    },
+    "encrypt": {
+      "durationMs": 25490,
+      "handles": [
+        "0xcfaa0756eb369efacd1c899108c061bb09fdf294620000000000000000610500",
+        "0xc6afbe77e1cd65923e7593f9f2937ba6fae183561b0100000000000000610500",
+        "0xa144752b79794f833a360a211a49e12d7c7f07b3f70200000000000000610500",
+        "0xb29ce1d71a8b6973979f230b11cf2056159410b4b10300000000000000610500"
+      ],
+      "inputProofBytes": 326
+    },
+    "run": {
+      "label": "run gate settlement",
+      "txHash": "0xe204b4a980b3707e8074d76dbc9827f712c9a117ff1a853bdd8d947be813f06d",
+      "blockNumber": 151600175,
+      "status": "success",
+      "gasUsed": "1107997",
+      "effectiveGasPriceWei": "100000000",
+      "feeWei": "110799700000000",
+      "durationMs": 1620,
+      "blockTimestamp": "1798681900",
+      "logs": 33
+    }
+  },
+  "checks": {},
+  "failures": [],
+  "git": {
+    "commit": "d5348f3566591251ae5db3244c10788f5744733b",
+    "trackedDirty": false
+  },
+  "roles": {
+    "buyer": "0x4756e3a5348238138ECa8A82d02a7E9fFB461559",
+    "supplier": "0x3FeB895F1e5C21D5513Eb3A0000FC2d3aFDb23d3",
+    "auditor": "0x8603927Ae8C7E4747B3f6FC24BBFf8c484A64Cf7",
+    "outsider": "0x0f237Ccf984A587c1019603Dbb313Ab634A80b6B"
+  },
+  "chain": {
+    "chainId": 97,
+    "blockNumber": "151600088",
+    "blockTimestamp": "1798681861",
+    "rpcUrl": "https://data-seed-prebsc-1-s1.bnbchain.org:8545",
+    "buyerTbnbWei": "19494227300000000"
+  },
+  "clockSync": {
+    "relayerStatus": 200,
+    "relayerDateHeader": "Thu, 31 Dec 2026 01:51:03 GMT",
+    "relayerMs": 1798681863000,
+    "chainBlockTimestampMs": 1798681861000,
+    "localMs": 1798682295218,
+    "localMinusRelayerMs": 432218,
+    "localMinusChainMs": 434218,
+    "safetyMarginMs": 60000,
+    "appliedOffsetMs": -492218,
+    "reference": "relayer-http-date",
+    "note": "Date.now shifted backward only when local clock leads reference clock"
+  },
+  "fheConfig": {
+    "preset": "bscTestnet",
+    "chainId": 97,
+    "gatewayChainId": 10901,
+    "relayerUrl": "https://relayer.testnet.zama.org",
+    "presetBscRpcUrl": "https://bsc-testnet.bnbchain.org",
+    "usedBscRpcUrl": "https://data-seed-prebsc-1-s1.bnbchain.org:8545",
+    "aclContractAddress": "0x9Adac873Ae2f737AF011f0778305Cff0B220ac36",
+    "kmsContractAddress": "0x1F7CAD0c05fDED5F988683AdfDB4F242b310cdcB",
+    "inputVerifierContractAddress": "0xDd378841F0125656b97818d9d371e1027Df4c424",
+    "verifyingContractAddressDecryption": "0x5D8BD78e2ea6bbE41f26dFe9fdaEAa349e077478",
+    "verifyingContractAddressInputVerification": "0x483b9dE06E4E4C7D35CCf5837A1668487406D955",
+    "registryAddress": "0x84c5B9669b1BA109D31096c64AFEF1473Ac4Db43",
+    "keyVerificationChainId": 11155111,
+    "keyVerificationContract": "0x77389113d7000EcBCfc2bDed57202f5f46109934",
+    "presetSepoliaRpcUrl": "https://ethereum-sepolia-rpc.publicnode.com",
+    "usedSepoliaRpcUrl": "https://sepolia.drpc.org"
+  },
+  "token": {
+    "decimals": 6,
+    "symbol": "cUSDCMock",
+    "rate": "1",
+    "underlying": "0xF468c93b4F9c5Fc72698d0674B7C5c61ceD124DC"
+  },
+  "contract": {
+    "gateAddress": "0x07f5457d18fe92c4f4159f98f040eb6f0fef6dc3"
+  },
+  "gateView": {
+    "token": "0xbD875FBC6048461f703691793049Da082CeF9e78",
+    "buyer": "0x4756e3a5348238138ECa8A82d02a7E9fFB461559",
+    "supplier": "0x3FeB895F1e5C21D5513Eb3A0000FC2d3aFDb23d3",
+    "auditor": "0x8603927Ae8C7E4747B3f6FC24BBFf8c484A64Cf7",
+    "tokenDecimals": 6,
+    "executed": false
+  },
+  "hcu": {
+    "executorLogCount": 13,
+    "undecodedExecutorLogs": 0,
+    "globalHCU": 1620032,
+    "maxHCUDepth": 1403000,
+    "events": [
+      {
+        "eventName": "VerifyInput",
+        "hcu": 0,
+        "result": "0xcfaa0756eb369efacd1c899108c061bb09fdf294620000000000000000610500",
+        "inputs": [],
+        "logIndex": 0
+      },
+      {
+        "eventName": "VerifyInput",
+        "hcu": 0,
+        "result": "0xc6afbe77e1cd65923e7593f9f2937ba6fae183561b0100000000000000610500",
+        "inputs": [],
+        "logIndex": 1
+      },
+      {
+        "eventName": "VerifyInput",
+        "hcu": 0,
+        "result": "0xa144752b79794f833a360a211a49e12d7c7f07b3f70200000000000000610500",
+        "inputs": [],
+        "logIndex": 2
+      },
+      {
+        "eventName": "VerifyInput",
+        "hcu": 0,
+        "result": "0xb29ce1d71a8b6973979f230b11cf2056159410b4b10300000000000000610500",
+        "inputs": [],
+        "logIndex": 3
+      },
+      {
+        "eventName": "FheMin",
+        "hcu": 219000,
+        "result": "0x3b9adcff9a9d24b8fbc44b56a5e6f589cd16512154ff00000000000000610500",
+        "inputs": [
+          "0xcfaa0756eb369efacd1c899108c061bb09fdf294620000000000000000610500",
+          "0xc6afbe77e1cd65923e7593f9f2937ba6fae183561b0100000000000000610500"
+        ],
+        "logIndex": 4
+      },
+      {
+        "eventName": "FheMin",
+        "hcu": 219000,
+        "result": "0xe329e273e025737ea80b967e7b7a8ed4268e62a645ff00000000000000610500",
+        "inputs": [
+          "0x3b9adcff9a9d24b8fbc44b56a5e6f589cd16512154ff00000000000000610500",
+          "0xa144752b79794f833a360a211a49e12d7c7f07b3f70200000000000000610500"
+        ],
+        "logIndex": 5
+      },
+      {
+        "eventName": "FheMul",
+        "hcu": 596000,
+        "result": "0x1d45369287234f8601c6ff67b8b474314d84e148d3ff00000000000000610500",
+        "inputs": [
+          "0xe329e273e025737ea80b967e7b7a8ed4268e62a645ff00000000000000610500",
+          "0xb29ce1d71a8b6973979f230b11cf2056159410b4b10300000000000000610500"
+        ],
+        "logIndex": 6
+      },
+      {
+        "eventName": "FheGe",
+        "hcu": 152000,
+        "result": "0x241275bdfad3c4be84ce8c189fb27250f6d15e61c0ff00000000000000610000",
+        "inputs": [
+          "0x87dc16f71e65e7423c12584651297605efc433850dff00000000000000610500",
+          "0x1d45369287234f8601c6ff67b8b474314d84e148d3ff00000000000000610500"
+        ],
+        "logIndex": 15
+      },
+      {
+        "eventName": "FheSub",
+        "hcu": 162000,
+        "result": "0xbde0341ced401c1953a9f8e2389d969ac03a8e44c0ff00000000000000610500",
+        "inputs": [
+          "0x87dc16f71e65e7423c12584651297605efc433850dff00000000000000610500",
+          "0x1d45369287234f8601c6ff67b8b474314d84e148d3ff00000000000000610500"
+        ],
+        "logIndex": 16
+      },
+      {
+        "eventName": "FheIfThenElse",
+        "hcu": 55000,
+        "result": "0x4782c3bcd56c234f39507560d4b4cabfb671c515a6ff00000000000000610500",
+        "inputs": [
+          "0x241275bdfad3c4be84ce8c189fb27250f6d15e61c0ff00000000000000610000",
+          "0xbde0341ced401c1953a9f8e2389d969ac03a8e44c0ff00000000000000610500",
+          "0x87dc16f71e65e7423c12584651297605efc433850dff00000000000000610500"
+        ],
+        "logIndex": 17
+      },
+      {
+        "eventName": "TrivialEncrypt",
+        "hcu": 32,
+        "result": "0xe3f5b393fe915a085e3f7c29819dfd97b9076aeeddff00000000000000610500",
+        "inputs": [],
+        "logIndex": 20
+      },
+      {
+        "eventName": "FheIfThenElse",
+        "hcu": 55000,
+        "result": "0x587667fab42aac8f89d920783aad42e63b31ded54eff00000000000000610500",
+        "inputs": [
+          "0x241275bdfad3c4be84ce8c189fb27250f6d15e61c0ff00000000000000610000",
+          "0x1d45369287234f8601c6ff67b8b474314d84e148d3ff00000000000000610500",
+          "0xe3f5b393fe915a085e3f7c29819dfd97b9076aeeddff00000000000000610500"
+        ],
+        "logIndex": 21
+      },
+      {
+        "eventName": "FheAdd",
+        "hcu": 162000,
+        "result": "0xed1520cdaf6262a4683340fd544a5aff096275a2daff00000000000000610500",
+        "inputs": [
+          "0x202692e4d08ef2c22d9bd09f22e5ba6232bd303f23ff00000000000000610500",
+          "0x587667fab42aac8f89d920783aad42e63b31ded54eff00000000000000610500"
+        ],
+        "logIndex": 22
+      }
+    ]
+  },
+  "handles": {
+    "lowestQty": "0xe329e273e025737ea80b967e7b7a8ed4268e62a645ff00000000000000610500",
+    "payment": "0x1d45369287234f8601c6ff67b8b474314d84e148d3ff00000000000000610500",
+    "transferred": "0x587667fab42aac8f89d920783aad42e63b31ded54eff00000000000000610500"
+  },
+  "gateExecutedAfterRun": true,
+  "decryptions": {
+    "buyer": {
+      "address": "0x4756e3a5348238138ECa8A82d02a7E9fFB461559",
+      "durationMs": 10354,
+      "lowestQty": "92",
+      "payment": "920000000",
+      "transferred": "920000000"
+    },
+    "supplier": {
+      "address": "0x3FeB895F1e5C21D5513Eb3A0000FC2d3aFDb23d3",
+      "durationMs": 5080,
+      "lowestQty": "92",
+      "payment": "920000000",
+      "transferred": "920000000"
+    },
+    "auditor": {
+      "address": "0x8603927Ae8C7E4747B3f6FC24BBFf8c484A64Cf7",
+      "durationMs": 4307,
+      "lowestQty": "92",
+      "payment": "920000000",
+      "transferred": "920000000"
+    }
+  },
+  "supplierBalance": {
+    "beforeHandle": "0x202692e4d08ef2c22d9bd09f22e5ba6232bd303f23ff00000000000000610500",
+    "afterHandle": "0xed1520cdaf6262a4683340fd544a5aff096275a2daff00000000000000610500",
+    "beforeClearValue": "1840000000",
+    "afterClearValue": "2760000000",
+    "deltaClearValue": "920000000",
+    "durationMs": 3899,
+    "address": "0x3FeB895F1e5C21D5513Eb3A0000FC2d3aFDb23d3"
+  },
+  "unauthorizedDecrypt": {
+    "attempted": true,
+    "failed": true,
+    "durationMs": 895,
+    "errorName": "NotEntitledError",
+    "errorCode": "NOT_ENTITLED",
+    "message": "Account 0x0f237Ccf984A587c1019603Dbb313Ab634A80b6B is not entitled to decrypt encrypted value 0x1d45369287234f8601c6ff67b8b474314d84e148d3ff00000000000000610500 on contract 0x07F5457d18Fe92c4F4159F98F040Eb6f0fEf6dc3. This is not a transient failure — the account needs an on-chain ACL grant before it can decrypt this encrypted value."
+  },
+  "result": "PASS",
+  "finishedAt": "2026-12-31T01:59:19.725Z"
+}

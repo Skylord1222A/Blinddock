@@ -1,0 +1,276 @@
+{
+  "phase": "Phase 0 gate",
+  "mode": "live bscTestnet (chain 97) with real Zama FHE host contracts",
+  "startedAt": "2026-12-31T01:28:42.807Z",
+  "inputs": {
+    "orderedQty": "100",
+    "clerkCount": "92",
+    "driverCount": "92",
+    "unitPriceBaseUnits": "10000000",
+    "expectedLowest": "92",
+    "expectedPaymentBaseUnits": "920000000",
+    "roundPreFundingBaseUnits": "5000000000"
+  },
+  "steps": {
+    "deploy": {
+      "label": "deploy BlindDockGate",
+      "txHash": "0xf24e76c234f0c7866397d86273ea45d8229f007ad0db56d70f8f517ca3ec4361",
+      "blockNumber": 151596168,
+      "status": "success",
+      "gasUsed": "931692",
+      "effectiveGasPriceWei": "100000000",
+      "feeWei": "93169200000000",
+      "contractAddress": "0xd08ad6ab5ffd2f066d3e7d33c5371e66c8bf5ae5"
+    },
+    "mintUnderlying": {
+      "label": "mint USDCMock to buyer",
+      "txHash": "0xd0d670e31b68c127c02c0546746c9fb07a04caf1f00fedc21042e259e51cde2b",
+      "blockNumber": 151596184,
+      "status": "success",
+      "gasUsed": "52587",
+      "effectiveGasPriceWei": "100000000",
+      "feeWei": "5258700000000",
+      "amountBaseUnits": "5000000000",
+      "buyerUsdcBalanceBefore": "0"
+    },
+    "approveUnderlying": {
+      "label": "approve USDCMock to cUSDC wrapper",
+      "txHash": "0xd1489533829570699efceb74caa9b4b7748118f385c68e0a034a97378b5e8566",
+      "blockNumber": 151596187,
+      "status": "success",
+      "gasUsed": "46904",
+      "effectiveGasPriceWei": "100000000",
+      "feeWei": "4690400000000",
+      "allowanceAfter": "5000000000"
+    },
+    "wrap": {
+      "label": "wrap round 5,000 cUSDC directly to gate",
+      "txHash": "0x816b81c1c724accbecc9f9b1762cceae413ced6514cad28820a2dfb4ee94a56a",
+      "blockNumber": 151596191,
+      "status": "success",
+      "gasUsed": "376973",
+      "effectiveGasPriceWei": "100000000",
+      "feeWei": "37697300000000",
+      "amountBaseUnits": "5000000000",
+      "buyerUsdcBalanceAfter": "0"
+    },
+    "encrypt": {
+      "durationMs": 41005,
+      "handles": [
+        "0x7fa5360756f94cc0c8111a5a9073224afa876542980000000000000000610500",
+        "0x72c1c58bd109522563f656822bd623c6106f22e5930100000000000000610500",
+        "0xbe92d38c4677ef6d0fbb286f0aede0c4bad0dc4cfa0200000000000000610500",
+        "0x5153c27ea6713fa3079636e69db4ab1bb7574cfb3c0300000000000000610500"
+      ],
+      "inputProofBytes": 326
+    },
+    "run": {
+      "label": "run gate settlement",
+      "txHash": "0xfe018649c500d3fa8529bb93c3ac4b41f044c4072bd86e349f1446a08b4b1336",
+      "blockNumber": 151596288,
+      "status": "success",
+      "gasUsed": "1133410",
+      "effectiveGasPriceWei": "100000000",
+      "feeWei": "113341000000000",
+      "durationMs": 2711,
+      "blockTimestamp": "1798680149",
+      "logs": 34
+    }
+  },
+  "checks": {},
+  "failures": [
+    {
+      "stage": "exception",
+      "name": "NoCiphertextError",
+      "code": "NO_CIPHERTEXT",
+      "message": "User decryption: Relayer API error [validation_failed]: Validation failed for 1 field in the request: requestValidity\nstatus: 400\nurl: https://relayer.testnet.zama.org/v2/user-decrypt\nmethod: POST\noperation: USER_DECRYPT\nretryCount: 0\n\nVersion: @fhevm/sdk@0.13.9"
+    }
+  ],
+  "roles": {
+    "buyer": "0x4756e3a5348238138ECa8A82d02a7E9fFB461559",
+    "supplier": "0x3FeB895F1e5C21D5513Eb3A0000FC2d3aFDb23d3",
+    "auditor": "0x8603927Ae8C7E4747B3f6FC24BBFf8c484A64Cf7",
+    "outsider": "0x0f237Ccf984A587c1019603Dbb313Ab634A80b6B"
+  },
+  "chain": {
+    "chainId": 97,
+    "blockNumber": "151596158",
+    "rpcUrl": "https://data-seed-prebsc-1-s1.bnbchain.org:8545",
+    "buyerTbnbWei": "20000000000000000"
+  },
+  "fheConfig": {
+    "preset": "bscTestnet",
+    "chainId": 97,
+    "gatewayChainId": 10901,
+    "relayerUrl": "https://relayer.testnet.zama.org",
+    "presetBscRpcUrl": "https://bsc-testnet.bnbchain.org",
+    "usedBscRpcUrl": "https://data-seed-prebsc-1-s1.bnbchain.org:8545",
+    "aclContractAddress": "0x9Adac873Ae2f737AF011f0778305Cff0B220ac36",
+    "kmsContractAddress": "0x1F7CAD0c05fDED5F988683AdfDB4F242b310cdcB",
+    "inputVerifierContractAddress": "0xDd378841F0125656b97818d9d371e1027Df4c424",
+    "verifyingContractAddressDecryption": "0x5D8BD78e2ea6bbE41f26dFe9fdaEAa349e077478",
+    "verifyingContractAddressInputVerification": "0x483b9dE06E4E4C7D35CCf5837A1668487406D955",
+    "registryAddress": "0x84c5B9669b1BA109D31096c64AFEF1473Ac4Db43",
+    "keyVerificationChainId": 11155111,
+    "keyVerificationContract": "0x77389113d7000EcBCfc2bDed57202f5f46109934",
+    "presetSepoliaRpcUrl": "https://ethereum-sepolia-rpc.publicnode.com",
+    "usedSepoliaRpcUrl": "https://sepolia.drpc.org"
+  },
+  "token": {
+    "decimals": 6,
+    "symbol": "cUSDCMock",
+    "rate": "1",
+    "underlying": "0xF468c93b4F9c5Fc72698d0674B7C5c61ceD124DC"
+  },
+  "contract": {
+    "gateAddress": "0xd08ad6ab5ffd2f066d3e7d33c5371e66c8bf5ae5"
+  },
+  "gateView": {
+    "token": "0xbD875FBC6048461f703691793049Da082CeF9e78",
+    "buyer": "0x4756e3a5348238138ECa8A82d02a7E9fFB461559",
+    "supplier": "0x3FeB895F1e5C21D5513Eb3A0000FC2d3aFDb23d3",
+    "auditor": "0x8603927Ae8C7E4747B3f6FC24BBFf8c484A64Cf7",
+    "tokenDecimals": 6,
+    "executed": false
+  },
+  "hcu": {
+    "executorLogCount": 14,
+    "undecodedExecutorLogs": 0,
+    "globalHCU": 1620064,
+    "maxHCUDepth": 1403000,
+    "events": [
+      {
+        "eventName": "VerifyInput",
+        "hcu": 0,
+        "result": "0x7fa5360756f94cc0c8111a5a9073224afa876542980000000000000000610500",
+        "inputs": [],
+        "logIndex": 6
+      },
+      {
+        "eventName": "VerifyInput",
+        "hcu": 0,
+        "result": "0x72c1c58bd109522563f656822bd623c6106f22e5930100000000000000610500",
+        "inputs": [],
+        "logIndex": 7
+      },
+      {
+        "eventName": "VerifyInput",
+        "hcu": 0,
+        "result": "0xbe92d38c4677ef6d0fbb286f0aede0c4bad0dc4cfa0200000000000000610500",
+        "inputs": [],
+        "logIndex": 8
+      },
+      {
+        "eventName": "VerifyInput",
+        "hcu": 0,
+        "result": "0x5153c27ea6713fa3079636e69db4ab1bb7574cfb3c0300000000000000610500",
+        "inputs": [],
+        "logIndex": 9
+      },
+      {
+        "eventName": "FheMin",
+        "hcu": 219000,
+        "result": "0x65c1a7faf082dff08001d7785c95856b203064bfaaff00000000000000610500",
+        "inputs": [
+          "0x7fa5360756f94cc0c8111a5a9073224afa876542980000000000000000610500",
+          "0x72c1c58bd109522563f656822bd623c6106f22e5930100000000000000610500"
+        ],
+        "logIndex": 10
+      },
+      {
+        "eventName": "FheMin",
+        "hcu": 219000,
+        "result": "0x9ff05109495bc1b3bb361e8f7ce6409ce97367daa4ff00000000000000610500",
+        "inputs": [
+          "0x65c1a7faf082dff08001d7785c95856b203064bfaaff00000000000000610500",
+          "0xbe92d38c4677ef6d0fbb286f0aede0c4bad0dc4cfa0200000000000000610500"
+        ],
+        "logIndex": 11
+      },
+      {
+        "eventName": "FheMul",
+        "hcu": 596000,
+        "result": "0x78519038b352f7060dd6dc5d5387378500e11a9ac1ff00000000000000610500",
+        "inputs": [
+          "0x9ff05109495bc1b3bb361e8f7ce6409ce97367daa4ff00000000000000610500",
+          "0x5153c27ea6713fa3079636e69db4ab1bb7574cfb3c0300000000000000610500"
+        ],
+        "logIndex": 12
+      },
+      {
+        "eventName": "FheGe",
+        "hcu": 152000,
+        "result": "0x4a8562761ac5fe1875ba8feda8ecb704fa8193c91eff00000000000000610000",
+        "inputs": [
+          "0x0fa45d33cbe165ed438af10be427dee403cb9752b2ff00000000000000610500",
+          "0x78519038b352f7060dd6dc5d5387378500e11a9ac1ff00000000000000610500"
+        ],
+        "logIndex": 21
+      },
+      {
+        "eventName": "FheSub",
+        "hcu": 162000,
+        "result": "0x4c3cf711e9699141dcbdeb0ad4398a534aa3d99fa3ff00000000000000610500",
+        "inputs": [
+          "0x0fa45d33cbe165ed438af10be427dee403cb9752b2ff00000000000000610500",
+          "0x78519038b352f7060dd6dc5d5387378500e11a9ac1ff00000000000000610500"
+        ],
+        "logIndex": 22
+      },
+      {
+        "eventName": "FheIfThenElse",
+        "hcu": 55000,
+        "result": "0xbeb49f2f7cbdb662ab7cc9ef78123985fe81d3ae98ff00000000000000610500",
+        "inputs": [
+          "0x4a8562761ac5fe1875ba8feda8ecb704fa8193c91eff00000000000000610000",
+          "0x4c3cf711e9699141dcbdeb0ad4398a534aa3d99fa3ff00000000000000610500",
+          "0x0fa45d33cbe165ed438af10be427dee403cb9752b2ff00000000000000610500"
+        ],
+        "logIndex": 23
+      },
+      {
+        "eventName": "TrivialEncrypt",
+        "hcu": 32,
+        "result": "0x86cae6ccb691aa7731a0731f6d896d3e4cfb6eb0b1ff00000000000000610500",
+        "inputs": [],
+        "logIndex": 26
+      },
+      {
+        "eventName": "FheIfThenElse",
+        "hcu": 55000,
+        "result": "0xb9c70298501083da30aee5c075966aa6bb75993317ff00000000000000610500",
+        "inputs": [
+          "0x4a8562761ac5fe1875ba8feda8ecb704fa8193c91eff00000000000000610000",
+          "0x78519038b352f7060dd6dc5d5387378500e11a9ac1ff00000000000000610500",
+          "0x86cae6ccb691aa7731a0731f6d896d3e4cfb6eb0b1ff00000000000000610500"
+        ],
+        "logIndex": 27
+      },
+      {
+        "eventName": "TrivialEncrypt",
+        "hcu": 32,
+        "result": "0x86cae6ccb691aa7731a0731f6d896d3e4cfb6eb0b1ff00000000000000610500",
+        "inputs": [],
+        "logIndex": 28
+      },
+      {
+        "eventName": "FheAdd",
+        "hcu": 162000,
+        "result": "0x507773a96c56bfc07bf3d14825def95c6ac1883ae3ff00000000000000610500",
+        "inputs": [
+          "0x86cae6ccb691aa7731a0731f6d896d3e4cfb6eb0b1ff00000000000000610500",
+          "0xb9c70298501083da30aee5c075966aa6bb75993317ff00000000000000610500"
+        ],
+        "logIndex": 29
+      }
+    ]
+  },
+  "handles": {
+    "lowestQty": "0x9ff05109495bc1b3bb361e8f7ce6409ce97367daa4ff00000000000000610500",
+    "payment": "0x78519038b352f7060dd6dc5d5387378500e11a9ac1ff00000000000000610500",
+    "transferred": "0xb9c70298501083da30aee5c075966aa6bb75993317ff00000000000000610500"
+  },
+  "gateExecutedAfterRun": true,
+  "result": "FAIL",
+  "finishedAt": "2026-12-31T01:29:53.431Z"
+}
