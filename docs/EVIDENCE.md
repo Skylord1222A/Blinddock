@@ -239,6 +239,7 @@ The buyer wallet needs tBNB for gas (0.02 tBNB funded all attempts here). The li
 
 ## 8. Phase 1 local mock evidence (2026-12-31) — NOT live / NOT real FHE
 
+- **Note:** this section records the first Phase 1 local mock run. Section 9 below records the settlement/resolution transfer-retry fix and supersedes the parts of this section that describe immediate final resolution or `heldAmount = E - P - R`.
 - **Scope:** Phase 1 contract and local mock tests only. Phase 0 sections above are unchanged. No Phase 2 deployment or live delivery run has happened.
 - **Contract commit:** `113648a9226c6b38eb56ff2c228d22a058e2ef14` (`Implement BlindDock encrypted order and settlement contract`).
 - **Test/harness commit:** `6ea3054779bf8eca2c62ca63ff30005c258f577a` (`Add Phase 1 local mock harness, focused suite, and 100-case reference suite`).
@@ -304,4 +305,71 @@ The 90 funded reference cases exercise: 60 with both counts present, 10 missing 
 - It does not prove real Zama FHE execution, live cUSDCMock `confidentialTransferFrom`/operator behavior, live zero/insufficient transfer return values, gateway proof verification on BSC testnet, gas/HCU costs, or live ACL denial. Those are Phase 2 work on chain 97.
 - The mock token was extended with local-only `setOperator`/`isOperator` and `confidentialTransferFrom` helpers to exercise the contract's operator flow; it remains a local mock.
 - External token failure modes (cUSDCMock owner pause/block/upgrade/observer) are trust assumptions; `heldAmount` always tracks actual remaining contract escrow, and `retryRefund` covers failed-funding/cancelled refunds only. These belong in the Phase 4 threat model.
+- No Phase 2 deployment has started.
+
+## 9. Phase 1 retry-fix local mock evidence (2027-01-01) — NOT live / NOT real FHE
+
+- **Scope:** fixes Phase 1 final-resolution and settlement transfer handling. No Phase 2 deployment, live script, live delivery or live proof verification has started.
+- **Base Phase 1 commits:** contract `113648a9226c6b38eb56ff2c228d22a058e2ef14`; tests/harness `6ea3054779bf8eca2c62ca63ff30005c258f577a`; docs `6efa088`. **Retry-fix code/test commit:** `fb83466423e3db6c1140cf85e08140915b6d9056` (`Add retryable settlement and resolution transfers with completion proof gating`); documentation is committed separately after it.
+- **Build:** Solidity `0.8.27`, `evmVersion: cancun`, optimizer enabled `runs: 200`. Deployed bytecode `18,992` bytes, init code `20,498` bytes (both below EIP-170 `24,576`).
+- **Environment:** Hardhat 3 cleartext mock network with `@fhevm/hardhat-plugin-v3@0.14.2` and the local `contracts/mocks/MockConfidentialToken.sol`. The mock token is not ERC-7984 and the cleartext network does not execute real Zama FHE. Local tests shift `Date.now` backward 3,600 s so the mock KMS `startTimestamp` stays behind the simulated chain time; this is a local test-harness clock workaround only.
+- **Local-only failure injection:** `MockConfidentialToken.setTransferFailure(uint8 mode, uint256 count, address recipient)` with mode `1` returning an encrypted zero moved amount and mode `2` reverting for a matching recipient; `clearTransferFailure()` clears it. These controls exist only on the local mock to test external token failure; they are not a production token API and this is not live evidence.
+- **Design implemented:** settlement `settle`/`expireCounts` now store fixed encrypted targets (`payRequest`, `refundRequest`, `heldAmount = heldReq`), use `_trySend` (revert caught as encrypted zero; zero returned stored as zero), and track cumulative actual `paidOut`/`refundedOut`. `retrySettlementTransfers(orderId)` is permissionless while `SettlementPending` before completion, takes no amount/recipient argument, sends only encrypted outstanding `payRequest - paidOut` and `refundRequest - refundedOut` to fixed supplier/buyer, and updates completion flag `(paidOut == payRequest) && (refundedOut == refundRequest)`. `finalizeSettlementTransfers(orderId, complete, proof)` verifies the public completion proof and requires `complete == true`; on success it marks transfers done and replaces the flag with the public held flag `heldAmount > 0`. `finalizeSettlement` then verifies that held flag proof and moves to `Disputed` or `Settled`. It reverts before transfers are done.
+- **Resolution design:** `supplierAcceptHeld`, `auditorAward` and `resolveAuditorTimeout` fix encrypted targets (`awardedQty`, `resolutionToSupplier`, `resolutionToBuyer`) and resolution type, attempt both transfers through `_trySend`, track internal cumulative `resolutionPaidSupplier`/`resolutionPaidBuyer`, set a public completion flag, and enter new status `ResolutionPending = 11` (appended; statuses `0..10` unchanged) instead of `Resolved`. `retryResolution(orderId)` is permissionless, accepts no amount/recipient parameter, sends only encrypted outstanding `target - paid` to the same fixed recipients, and never changes decided amounts or recipients. `finalizeResolution(orderId, complete, proof)` verifies the completion proof, requires `complete == true`, then sets `Resolved` and emits `DisputeResolved(orderId, resolutionType)`. A failed/zero/reverted/partial transfer therefore leaves the order retryable, not final.
+- **Public surface/privacy:** no new getters, handle kinds or events; `getOrderHandle` remains kinds `0..16`. Kind `16` (`settlementFlag`) is reused sequentially as the current public boolean completion/held flag. Only booleans become publicly decryptable; never quantities, prices or amounts. Error strings contain no amounts. Retry functions expose no way to change recipients or amounts; decision functions remain role/status/deadline guarded.
+- **Result:** **PASS local mock only.** `npx eslint .` and `npm run build:ts` pass. `prettier --check` still reports pre-existing formatting issues (including `docs/EVIDENCE.md` and raw Phase 0 JSON evidence, intentionally not reformatted), so full `npm run lint` is not claimed green.
+
+### Focused suite and Phase 0 local preflight
+
+Command:
+
+```bash
+npx hardhat test test/BlindDock.ts test/BlindDockGate.ts
+```
+
+Result: `20 passing (20 nodejs)` — 19 Phase 1 focused local mock tests plus the 1 Phase 0 local mock preflight. Raw output: `docs/phase1-focused-output.txt`. (`npm run phase1:focused` runs only `test/BlindDock.ts`: `19 passing (19 nodejs)`.)
+
+The 13 original focused tests still pass with the two-stage settlement proof and final resolution proof flows. The 6 new focused tests cover every final-resolution and settlement transfer path:
+
+- **Settlement supplier pay zero-return:** counts 92/95 make supplier pay `920,000,000`, buyer refund `50,000,000`, held `30,000,000`. The mock token returns zero to supplier only on the first attempt. `settle` leaves `SettlementPending`, `paidOut=0`, `refundedOut=50,000,000`, completion proof false; completion proof false/true mismatch and premature `finalizeSettlement` revert. Retry by an outsider sends only the encrypted `920,000,000` outstanding supplier difference; a second retry before finalization sends zero and balances do not change; finalization uses the completion proof then held proof to reach `Disputed` and supplier-accept resolution; final balances match supplier `+920,000,000`, buyer `-920,000,000`.
+- **Settlement refund zero-return with successful supplier pay:** supplier pay succeeds (`920,000,000`) and buyer refund returns zero (`0` moved). Order stays `SettlementPending` with completion proof false. Retry by outsider sends only the `50,000,000` outstanding refund and never pays the supplier again; completion finalization and supplier-accept resolution produce the reference final balances.
+- **Count-expiry refund revert:** missing driver count with billed `80` holds `800,000,000`, refund target `200,000,000`. The mock token reverts for the buyer refund on `expireCounts`; the catch leaves `SettlementPending`, `refundedOut=0`, and completion false. A retry while the revert is still armed remains pending with zero moved. After clearing the failure, retry sends `200,000,000` once, a second retry does not double pay, finalization reaches `Disputed`, auditor award `50` splits `500,000,000` supplier / `300,000,000` buyer, and final balances match the plaintext reference (supplier `+500,000,000`, buyer `-500,000,000`).
+- **Supplier-accept zero-transfer resolution:** held `30,000,000`; mock token returns zero to buyer on the first resolution transfer. `supplierAcceptHeld` enters `ResolutionPending`, not `Resolved`; decided targets stay `awardedQty=0`, `resolutionToSupplier=0`, `resolutionToBuyer=30,000,000`; balances do not include the held payout. False completion proof, replay of `supplierAcceptHeld`, and `auditorAward` after the decision all revert. Retrying via outsider sends `30,000,000` once, a second retry does not double pay, targets stay unchanged, and `finalizeResolution` with the true proof reaches `Resolved`; final balances match the reference.
+- **Auditor-award double zero-transfer resolution:** held `30,000,000`; mock token returns zero for both transfers on the first attempt. `auditorAward(2)` fixes `awardedQty=2`, supplier target `20,000,000`, buyer target `10,000,000`, and enters `ResolutionPending` with completion false and no balance movement. Retry by outsider sends both outstanding targets once; second retry before finalization moves nothing; targets stay unchanged; finalization reaches `Resolved`; final balances match supplier `+940,000,000`, buyer `-940,000,000` from before the order.
+- **Auditor-timeout double revert resolution:** odd order `1 @ 3` base units, held `3`, targets supplier `1`, buyer `2` (floor split, odd unit to buyer). Both timeout transfers revert on the first attempt; order stays `ResolutionPending` with no movement; a retry while failure remains armed stays pending. After clearing the failure, retry sends supplier `1` and buyer `2` once; second retry moves nothing; finalization reaches `Resolved`; final balances match buyer `-1`, supplier `+1` from before the order.
+- Existing proof/ACL tests were updated for the sequential completion and held proofs: stale/dummy/wrong proofs are rejected; auditor still cannot decrypt `paidOut`/`refundedOut` or held records before `Disputed`; only buyer/supplier/auditor can decrypt resolution result handles.
+
+### Fixed-seed 100-case reference suite
+
+Command:
+
+```bash
+npm run phase1:reference
+# equivalent: npx hardhat test test/BlindDockReference.ts
+```
+
+Result: `1 passing (1 nodejs)` in `140,866 ms`. Seed `0xb11d0c`; default case count `100` (not set through environment in this run). Exact raw output: `docs/phase1-mock-reference-output.txt`.
+
+Summary printed by the run:
+
+```text
+[mock reference] PASS seed=0xb11d0c stats={"cases":100,"invalidRange":4,"underfunded":6,"funded":90,"bothPresent":60,"missingClerk":10,"missingDriver":10,"missingBoth":10,"settled":23,"resolvedSupplierAccept":21,"resolvedAuditorAward":23,"resolvedTimeout":23,"zeroHeld":23}
+```
+
+Each case now runs through the new settlement completion proof + held proof stages and the resolution decision + completion proof + finalization stages, then compares encrypted contract output and token balances against the plaintext reference:
+
+- `escrow`, `billable`, `accepted`, `heldQty`, `heldAmount`, `paidOut`, `refundedOut` match the reference;
+- when held, `awardedQty`, `resolutionToSupplier`, `resolutionToBuyer` match the reference;
+- accounting invariants `paidOut + refundedOut + heldAmount = escrow` and (when held) `resolutionToSupplier + resolutionToBuyer = heldAmount`;
+- actual mock-token balance delta matches the supplier's final expected payout and the buyer's net outflow on every funded case;
+- invalid-range and underfunded cases decrypt zero result handles and leave buyer/supplier token balances unchanged.
+
+The 90 funded reference cases exercise: 60 with both counts present, 10 missing clerk, 10 missing driver, 10 missing both counts; among them 23 `Settled` with zero held, 21 supplier accepts held, 23 auditor awards, and 23 auditor timeouts. Failure/retry injection is covered by the focused suite above, not by reference cases. Truth table, guards and privacy notes: `docs/TRUTH_TABLE.md`.
+
+### What this local mock evidence does NOT prove
+
+- It does not prove real Zama FHE execution, live cUSDCMock `confidentialTransferFrom`/operator behavior, live zero/insufficient/partial transfer return values, live token revert behavior, gateway proof verification on BSC testnet, gas/HCU costs, or live ACL denial. Those are Phase 2 work on chain 97.
+- The mock token's `setTransferFailure`/`clearTransferFailure` controls are local test-only tools; they are not an ERC-7984 or production token API.
+- Completion proofs rely on the token returning the actual moved amount and on the gateway proof verifier being sound; both are assumed and only exercised with the local mock in Phase 1.
+- Retry and finalization are permissionless but require some caller to submit them; if the external token permanently fails or never permits a nonzero transfer, funds stay in the pending state with retry available rather than reaching a final status. External token failure/trust assumptions belong in the Phase 4 threat model and live checks in Phase 2.
 - No Phase 2 deployment has started.
