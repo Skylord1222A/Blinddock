@@ -1468,6 +1468,39 @@ async function main() {
       console.log('pre-fund complete; buyer cUSDC balance', buyerBalance.toString());
     };
 
+    const ensureRoleGas = async () => {
+      const lowThresholdWei = 500_000_000_000_000n;
+      const targetWei = 2_000_000_000_000_000n;
+      evidence.roleGasTopUps = evidence.roleGasTopUps ?? [];
+      for (const role of ['supplier', 'clerk', 'driver', 'auditor', 'outsider', 'poorBuyer']) {
+        const account = accounts[role];
+        const current = await publicClient.getBalance({ address: account.address });
+        if (current >= lowThresholdWei) continue;
+        const amount = targetWei - current;
+        console.log(`topping up ${role} gas balance ${current.toString()} -> ${targetWei.toString()}`);
+        const { record } = await sendTbnb({
+          to: account.address,
+          value: amount,
+          label: `top up ${role} tBNB gas`,
+        });
+        const after = await pollRead(
+          () => publicClient.getBalance({ address: account.address }),
+          (value) => value >= targetWei,
+          `top up ${role} tBNB balance`,
+        );
+        evidence.roleGasTopUps.push({
+          role,
+          address: account.address,
+          balanceBeforeWei: current.toString(),
+          targetWei: targetWei.toString(),
+          sentWei: amount.toString(),
+          balanceAfterWei: after.toString(),
+          tx: record,
+        });
+        writeEvidence();
+      }
+    };
+
     const runScenario = async (s, existingPartial = null) => {
       const exp = computeExpected(s);
       const dockAddress = evidence.deployment.dockAddress;
@@ -2335,6 +2368,7 @@ async function main() {
 
     await ensureDeployment();
     await ensurePrefund();
+    await ensureRoleGas();
 
     const scenariosToRun = PHASE2_LIMIT ? SCENARIOS.slice(0, PHASE2_LIMIT) : SCENARIOS;
     for (const s of scenariosToRun) {
@@ -2459,7 +2493,7 @@ async function main() {
         resolutionMs: numericStats(resolve),
         timingOutageGapScenarioIds: timingOutageScenarioIds,
         uninterruptedTiming: {
-          note: 'Same timing metrics excluding orders resumed after an RPC outage; the all-pass metrics above include the outage gap for those orders.',
+          note: 'Same timing metrics excluding orders resumed after a pause (RPC congestion or low-gas top-up); the all-pass metrics above include the pause gap for those orders.',
           count: uninterrupted.length,
           flowDurationMs: numericStats(cleanFlow),
           totalWithPreEncryptionMs: numericStats(cleanTotal),
@@ -2493,7 +2527,7 @@ async function main() {
       for (let attempt = 1; attempt <= 5; attempt += 1) {
         try {
           const record = await sdk.decryption.decryptValues([
-            { encryptedValue: handle, contractAddress: dockAddress },
+            { encryptedValue: handle, contractAddress: evidence.deployment.dockAddress },
           ]);
           const value = toBigIntClear(clearOf(record, handle));
           return {
@@ -2539,7 +2573,7 @@ async function main() {
       for (let attempt = 1; attempt <= 3; attempt += 1) {
         try {
           const record = await sdk.decryption.decryptValues([
-            { encryptedValue: handle, contractAddress: dockAddress },
+            { encryptedValue: handle, contractAddress: evidence.deployment.dockAddress },
           ]);
           const raw = clearOf(record, handle);
           let value = null;
@@ -2641,7 +2675,14 @@ async function main() {
       const order6 = passEntryFor(6);
       const order8 = passEntryFor(8);
 
-      if (evidence.authorizedRoleReads.length < 2) {
+      if (evidence.authorizedRoleReads.length !== 2 || evidence.authorizedRoleReads.some((r) => !r.pass)) {
+        const priorFailed = (evidence.authorizedRoleReads ?? []).filter((r) => !r.pass);
+        if (priorFailed.length) {
+          evidence.previousAclCheckFailures = evidence.previousAclCheckFailures ?? [];
+          evidence.previousAclCheckFailures.push(
+            ...priorFailed.map((r) => ({ type: 'authorizedRoleRead', archivedAt: new Date().toISOString(), ...r })),
+          );
+        }
         evidence.authorizedRoleReads = [];
         evidence.authorizedRoleReads.push(
           await authorizedRead({
@@ -2669,7 +2710,14 @@ async function main() {
         console.log('authorized role reads', evidence.authorizedRoleReads.map((r) => `${r.pass}:${r.value}`).join(','));
       }
 
-      if (evidence.unauthorizedAttempts.length < 20) {
+      if (evidence.unauthorizedAttempts.length !== 20 || evidence.unauthorizedAttempts.some((a) => !a.pass)) {
+        const priorFailed = (evidence.unauthorizedAttempts ?? []).filter((a) => !a.pass);
+        if (priorFailed.length) {
+          evidence.previousAclCheckFailures = evidence.previousAclCheckFailures ?? [];
+          evidence.previousAclCheckFailures.push(
+            ...priorFailed.map((a) => ({ type: 'unauthorizedAttempt', archivedAt: new Date().toISOString(), ...a })),
+          );
+        }
         evidence.unauthorizedAttempts = [];
         const defs = [
           // Order 5: outsider is the legitimate clerk; order/price/other count/result must stay denied.
@@ -2731,6 +2779,7 @@ async function main() {
       evidence.result = 'IN_PROGRESS';
     } else if (completeAllOrders && allInvariantsPassed && unauthorizedOk && authorizedOk && guardsOk && undecodedOk) {
       evidence.result = 'PASS';
+      delete evidence.resultReasons;
     } else if (completeAllOrders) {
       evidence.result = 'FAIL';
       evidence.resultReasons = [];

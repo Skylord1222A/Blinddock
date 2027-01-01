@@ -24,6 +24,7 @@
     "phase1:focused": "hardhat test test/BlindDock.ts",
     "phase1:reference": "hardhat test test/BlindDockReference.ts",
     "phase2:live": "node scripts/phase2-live.mjs",
+    "phase2:proofs": "node scripts/phase2-proofs.mjs",
     "phase2:verify": "node scripts/phase2-verify.mjs"
   },
   "dependencies": {

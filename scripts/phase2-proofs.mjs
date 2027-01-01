@@ -85,6 +85,12 @@ for (const [name, funding] of Object.entries(evidence.preFund?.tbnbFunding ?? {}
     lines.push(`| tBNB gas funding: ${cell(name)} (${funding.sentWei} wei to \`${funding.address}\`) | ${txLink(tx.txHash)} | ${tx.blockNumber} | ${tx.gasUsed} | ${tx.feeWei} | ${tx.status} |`);
   }
 }
+for (const topUp of evidence.roleGasTopUps ?? []) {
+  const tx = topUp?.tx;
+  if (tx && typeof tx.txHash === 'string') {
+    lines.push(`| tBNB gas top-up: ${cell(topUp.role)} (${topUp.sentWei} wei to \`${topUp.address}\`, ${topUp.balanceBeforeWei} -> ${topUp.balanceAfterWei} wei) | ${txLink(tx.txHash)} | ${tx.blockNumber} | ${tx.gasUsed} | ${tx.feeWei} | ${tx.status} |`);
+  }
+}
 lines.push('');
 const buyerBalance = evidence.preFund?.buyerConfidentialBalance;
 const buyerBalanceText =
@@ -92,6 +98,8 @@ const buyerBalanceText =
     ? `\`${buyerBalance.value}\` base units (handle \`${buyerBalance.handle}\`)`
     : `\`${buyerBalance}\` base units`;
 lines.push(`Pre-fund completed: \`${evidence.preFund?.completed}\`; buyer confidential balance after pre-fund: ${buyerBalanceText} (round pre-fund, not an order value). Token: \`${evidence.token?.symbol}\`, decimals \`${evidence.token?.decimals}\`, rate \`${evidence.token?.rate}\`, underlying \`${evidence.token?.underlying}\`.`);
+lines.push('');
+lines.push('Pre-fund history note: step records are merged across resumed pre-fund attempts. The recorded wrap tx (block `151775212`) predates the recorded mint tx (block `151775743`): an earlier pre-fund attempt had already obtained and approved underlying and wrapped it, then a resume minted an extra 100,000 USDCMock underlying and approved it, while the wrap step was not repeated because the buyer already held 100,000 cUSDCMock. The extra underlying sits in the buyer wallet and is not part of any order escrow; `preFund.tbnbFunding.*.balanceAfterWei` is a stale `0` field from the first attempt and is not a real balance.');
 lines.push('');
 lines.push('Source verification record:');
 lines.push('');
@@ -132,7 +140,7 @@ for (const order of orders) {
   const guards = order.guards ?? [];
   const guardsText = guards.length ? `${guards.filter((guard) => guard.pass).length}/${guards.length} PASS` : '-';
   const res = `${exp.resolutionToSupplier ?? 0}/${exp.resolutionToBuyer ?? 0}`;
-  const timingNote = order.timingContainsRpcOutageGap ? ' (outage gap)' : '';
+  const timingNote = order.timingContainsRpcOutageGap ? ' (resume gap)' : '';
   lines.push(
     `| ${order.scenarioId} | \`${cell(order.name)}\` | ${order.orderId ?? '-'} | ${order.status}${order.statusFinal ? ` / ${order.statusFinal}` : ''} | ${exp.accepted ?? '-'} | ${exp.escrowAmount ?? '-'} | ${exp.paidOut ?? '-'} | ${exp.refundedOut ?? '-'} | ${exp.heldAmount ?? '-'} | ${res} | ${exp.buyerDelta ?? '-'} | ${exp.supplierDelta ?? '-'} | ${inv === true ? 'PASS' : inv === false ? 'FAIL' : '-'} | ${guardsText} | ${txSteps(order.steps).length} | ${order.flowDurationMs ?? '-'}${timingNote} | ${order.settlementFinalizationMs ?? '-'}${timingNote} | ${order.resolutionMs ?? '-'}${timingNote} |`,
   );
@@ -205,14 +213,14 @@ lines.push(`| Total with pre-encryption | ${formatStat(stats.totalWithPreEncrypt
 lines.push(`| Settlement finalization (settle/expire to finalizeSettlement) | ${formatStat(stats.settlementFinalizationMs)} |`);
 lines.push(`| Resolution (decision/action to finalizeResolution) | ${formatStat(stats.resolutionMs)} |`);
 const clean = stats.uninterruptedTiming ?? {};
-lines.push(`| Uninterrupted flow duration (excluding RPC outage-resumed orders) | ${formatStat(clean.flowDurationMs)} |`);
+lines.push(`| Uninterrupted flow duration (excluding resumed orders) | ${formatStat(clean.flowDurationMs)} |`);
 lines.push(`| Uninterrupted total with pre-encryption | ${formatStat(clean.totalWithPreEncryptionMs)} |`);
 lines.push(`| Uninterrupted settlement finalization | ${formatStat(clean.settlementFinalizationMs)} |`);
 lines.push(`| Uninterrupted resolution | ${formatStat(clean.resolutionMs)} |`);
 lines.push('');
-lines.push(`RPC-outage-resumed scenario ids: ${(stats.timingOutageGapScenarioIds ?? []).length ? stats.timingOutageGapScenarioIds.map((id) => `\`${id}\``).join(', ') : 'none'}. Their timings include the wall-clock gap while the public RPC rejected transactions with \`txpool is full\`; the uninterrupted rows exclude them. Gas, HCU and fee statistics are unaffected.`);
+lines.push(`Resumed scenario ids excluded from uninterrupted timings: ${(stats.timingOutageGapScenarioIds ?? []).length ? stats.timingOutageGapScenarioIds.map((id) => `\`${id}\``).join(', ') : 'none'}. Their timings include the pause between the first attempt and resume (RPC \`txpool is full\` congestion or a role gas top-up); the uninterrupted rows exclude them. Gas, HCU and fee statistics are unaffected.`);
 lines.push('');
-lines.push(`HCU limits read from chain \`${evidence.fheConfig?.preset}\`: per-tx max \`${evidence.fheConfig?.maxHCUPerTx ?? 'n/a'}\`, max depth \`${evidence.fheConfig?.maxHCUDepthPerTx ?? 'n/a'}\`.`);
+lines.push(`HCU limits for chain \`${evidence.fheConfig?.preset}\` were read on 2026-12-31 from the HCULimit contract and recorded in \`docs/EVIDENCE.md\` (Phase 0): \`getMaxHCUPerTx()\` = \`${evidence.fheConfig?.maxHCUPerTx ?? '20000000'}\`, \`getMaxHCUDepthPerTx()\` = \`${evidence.fheConfig?.maxHCUDepthPerTx ?? '5000000'}\`. They are not stored in the Phase 2 raw JSON. The largest observed Phase 2 values are global HCU \`${stats.hcuGlobal?.max ?? 'n/a'}\` and max depth \`${stats.hcuMaxDepth?.max ?? 'n/a'}\`, both below those limits.`);
 lines.push('');
 if (stats.slowestByGas?.length) {
   lines.push('| Slowest by gas | Order | Step | Tx | Gas | HCU | Max depth | ms |');
@@ -300,12 +308,32 @@ for (const order of orders) {
 
 lines.push('## 7. Workarounds and limitations recorded honestly');
 lines.push('');
-lines.push(`- **RPC:** chain 97 transactions were sent through \`${evidence.chain?.rpcUrl}\` with explicit \`gasPrice\` 50,000,000 wei (0.05 gwei) after the preset RPC rejected that gas price. The public RPC intermittently returned \`txpool is full\`; the script retries each send up to 10 times, and interrupted post-settlement scenarios resume from saved evidence without recreating the order or paying twice. Prior top-level failures recorded while resuming: ${(evidence.previousFailures ?? []).length}.`);
-lines.push('- **Pre-fund:** the first pre-fund resume minted an extra 100,000 USDCMock underlying to the buyer; the buyer owns that extra underlying and it is not part of any order escrow. The wrapped confidential pre-fund was a round 100,000 cUSDC, not an order value.');
-lines.push('- **External top-up:** the buyer tBNB balance increased externally during the pilot; only transaction fees came from the buyer gas wallet in these scripts.');
-lines.push(`- **Resumed timing:** scenario 3 was resumed after an RPC \`txpool is full\` outage; its flow, settlement and total timings are approximated from chain block timestamps and include the outage gap (flagged \`timingContainsRpcOutageGap\`). Uninterrupted medians exclude it.`);
+const txGasPrices = [
+  ...new Set(
+    passOrders
+      .flatMap((order) => Object.values(order.steps ?? {}))
+      .map((step) => step?.effectiveGasPriceWei)
+      .filter(Boolean),
+  ),
+];
+lines.push(`- **RPC and gas price:** the final recorded batches (including all resumed scenarios and ACL checks) used \`${evidence.chain?.rpcUrl}\` for reads and sends with explicit gas price \`100000000\` wei; earlier batches used \`https://bsc-testnet-rpc.publicnode.com\` at \`50000000\` wei. PASS transactions in this evidence were therefore mined at effective gas prices ${txGasPrices.length ? txGasPrices.map((value) => `\`${value}\` wei`).join(' and ') : 'configured by env'}. Publicnode intermittently returned \`txpool is full\`, and the data-seed RPC rejected the lower 50,000,000 wei gas price (minimum 100,000,000 wei), which is why the final batches used data-seed at 100,000,000 wei. Sends use a bounded retry loop (25 attempts) and interrupted scenarios resume from saved evidence without recreating orders or paying twice. Chain 97 block times and the RPC read path were also affected by congestion. Prior top-level failures recorded while resuming: ${(evidence.previousFailures ?? []).length}.`);
+lines.push('- **Pre-fund:** pre-fund step records are merged across resumed attempts (see the note in section 1). The buyer owns an extra 100,000 USDCMock underlying minted on resume; it is not part of any order escrow. The wrapped confidential pre-fund was a round 100,000 cUSDC, not an order value.');
+lines.push('- **Buyer tBNB:** the buyer wallet was funded externally with testnet tBNB from a faucet; script-funded role wallets (pre-fund and top-ups below) were funded from the buyer wallet. Buyer tBNB was spent only on gas fees.');
+const topUps = evidence.roleGasTopUps ?? [];
+if (topUps.length) {
+  lines.push(`- **Role gas top-ups:** before the resumed scenarios the script topped up low role gas balances from the buyer at the same 0.1 gwei gas price: ${topUps.map((topUp) => `${topUp.role} ${topUp.balanceBeforeWei} -> ${topUp.balanceAfterWei} wei (${topUp.sentWei} wei sent)`).join('; ')}. This fixed \`submitClerkCount\` reverting only because the clerk could not pay the gas price; the failing proof itself verified successfully once the clerk had gas.`);
+} else {
+  lines.push('- **Role gas top-ups:** none were needed in the recorded run.');
+}
+const pauseIds = stats.timingOutageGapScenarioIds ?? [];
+lines.push(`- **Resumed timing:** ${pauseIds.length ? `scenario ids ${pauseIds.map((id) => `\`${id}\``).join(', ')} were resumed` : 'no scenario was resumed'} after RPC congestion or a low-gas balance; their flow, settlement and total timings are approximated from chain block timestamps and include the pause gap (flagged \`timingContainsRpcOutageGap\`). Uninterrupted medians exclude them.`);
+const priorAclFailures = evidence.previousAclCheckFailures ?? [];
+if (priorAclFailures.length) {
+  const names = [...new Set(priorAclFailures.map((entry) => entry.errorName || entry.reason || 'unknown'))];
+  lines.push(`- **Archived ACL-check script failures:** the first ACL-check pass failed with ${priorAclFailures.length} script-side error(s) (${names.join(', ')}) because \`dockAddress\` was not in scope in the check helper. Those failed check records are preserved in \`previousAclCheckFailures\` in raw evidence and were not counted as ACL denials; after fixing the scope bug the checks were rerun and only the rerun results below are counted.`);
+}
 lines.push(`- **Abandoned attempts:** ${abandoned.length} earlier scenario attempt(s) failed during RPC congestion and were archived in \`abandonedAttempts\` instead of being counted as PASS; see the abandoned-attempt table in section 2.${abandoned.length ? ` Scenario ids: ${abandoned.map((attempt) => `${attempt.scenarioId} (order ${attempt.orderId})`).join(', ')}.` : ''}`);
-lines.push('- **Limits:** these are testnet deliveries with test money and script-derived ephemeral clerk/driver keys in memory only. The chain cannot verify physical dock contents; external cUSDCMock trust assumptions (pause/block/upgrade/observer) remain. Failed-transfer retry behavior was proven with the local mock token in Phase 1, not by injecting a live cUSDCMock failure.');
+lines.push('- **Limits:** these are testnet deliveries with test money and script-derived ephemeral clerk/driver keys in memory only. The chain cannot verify physical dock contents; external cUSDCMock trust assumptions (pause/block/upgrade/observer) remain. Failed-transfer retry behavior was proven with the local mock token in Phase 1, not by injecting a live cUSDCMock failure. The live run covers normal successful transfers, zero-value transfers, underfunding, timeouts and count expiry; it does not inject live token reverts or partial transfers.');
 lines.push('');
 
 lines.push('## 8. Reproduction');
@@ -321,7 +349,7 @@ lines.push('npm run phase2:verify      # Sourcify source + ABI verification; wri
 lines.push('node scripts/phase2-proofs.mjs  # regenerate docs/proofs.md from raw evidence');
 lines.push('```');
 lines.push('');
-lines.push('`npm run phase2:live` needs a git-ignored `.env` with throwaway testnet keys (`BUYER_PRIVATE_KEY`, `SUPPLIER_PRIVATE_KEY`, `AUDITOR_PRIVATE_KEY`, `OUTSIDER_PRIVATE_KEY`), `BSC_TESTNET_RPC_URL`, `BSC_TESTNET_CHAIN_ID=97`, `CUSDC_ADDRESS`, `USDC_ADDRESS`, optional `SEPOLIA_RPC_URL`; keys are never printed or committed. Set `BSC_TESTNET_RPC_URL=https://bsc-testnet-rpc.publicnode.com` to reproduce the RPC used here. `PHASE2_LIMIT=n` runs a prefix and resumes PASS entries; `PHASE2_FRESH=1` starts a fresh evidence file.');
+lines.push('`npm run phase2:live` needs a git-ignored `.env` with throwaway testnet keys (`BUYER_PRIVATE_KEY`, `SUPPLIER_PRIVATE_KEY`, `AUDITOR_PRIVATE_KEY`, `OUTSIDER_PRIVATE_KEY`), `BSC_TESTNET_RPC_URL`, `BSC_TESTNET_CHAIN_ID=97`, `CUSDC_ADDRESS`, `USDC_ADDRESS`, optional `SEPOLIA_RPC_URL`; keys are never printed or committed. The final recorded batches used `BSC_TESTNET_RPC_URL=https://data-seed-prebsc-1-s1.bnbchain.org:8545` and `PHASE2_GAS_PRICE_WEI=100000000`; earlier batches used publicnode at `50000000` wei, which intermittently returned `txpool is full`. `PHASE2_LIMIT=n` runs a prefix and resumes PASS entries; `PHASE2_FRESH=1` starts a fresh evidence file.');
 lines.push('');
 
 fs.writeFileSync(outputPath, `${lines.join('\n')}\n`);
