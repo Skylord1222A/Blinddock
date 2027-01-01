@@ -143,6 +143,23 @@ lines.push(
 );
 lines.push('');
 
+const abandoned = evidence.abandonedAttempts ?? [];
+if (abandoned.length) {
+  lines.push('### Abandoned attempts (not counted as PASS deliveries)');
+  lines.push('');
+  lines.push('| Scenario | Order | Abandoned at | Reason | Recorded txs |');
+  lines.push('|---:|---:|---|---|---|');
+  for (const attempt of abandoned) {
+    const txs = txSteps(attempt.steps)
+      .map(([stepName, step]) => `${stepName}: ${txLink(step.txHash)}`)
+      .join('<br>');
+    lines.push(
+      `| ${attempt.scenarioId} \`${cell(attempt.name)}\` | ${attempt.orderId ?? '-'} | ${cell(attempt.abandonedAt ?? '-')} | ${cell(attempt.abandonedReason ?? attempt.error ?? '-')} | ${txs || '-'} |`,
+    );
+  }
+  lines.push('');
+}
+
 lines.push('## 3. Authorized role reads');
 lines.push('');
 lines.push('These are legitimate role reads: an account that is the clerk or driver for that order decrypts only its own count handle.');
@@ -286,7 +303,8 @@ lines.push('');
 lines.push(`- **RPC:** chain 97 transactions were sent through \`${evidence.chain?.rpcUrl}\` with explicit \`gasPrice\` 50,000,000 wei (0.05 gwei) after the preset RPC rejected that gas price. The public RPC intermittently returned \`txpool is full\`; the script retries each send up to 10 times, and interrupted post-settlement scenarios resume from saved evidence without recreating the order or paying twice. Prior top-level failures recorded while resuming: ${(evidence.previousFailures ?? []).length}.`);
 lines.push('- **Pre-fund:** the first pre-fund resume minted an extra 100,000 USDCMock underlying to the buyer; the buyer owns that extra underlying and it is not part of any order escrow. The wrapped confidential pre-fund was a round 100,000 cUSDC, not an order value.');
 lines.push('- **External top-up:** the buyer tBNB balance increased externally during the pilot; only transaction fees came from the buyer gas wallet in these scripts.');
-lines.push('- **Resumed timing:** scenario 3 was resumed after an RPC `txpool is full` outage; its flow, settlement and total timings are approximated from chain block timestamps and include the outage gap (flagged `timingContainsRpcOutageGap`). Uninterrupted medians exclude it.');
+lines.push(`- **Resumed timing:** scenario 3 was resumed after an RPC \`txpool is full\` outage; its flow, settlement and total timings are approximated from chain block timestamps and include the outage gap (flagged \`timingContainsRpcOutageGap\`). Uninterrupted medians exclude it.`);
+lines.push(`- **Abandoned attempts:** ${abandoned.length} earlier scenario attempt(s) failed during RPC congestion and were archived in \`abandonedAttempts\` instead of being counted as PASS; see the abandoned-attempt table in section 2.${abandoned.length ? ` Scenario ids: ${abandoned.map((attempt) => `${attempt.scenarioId} (order ${attempt.orderId})`).join(', ')}.` : ''}`);
 lines.push('- **Limits:** these are testnet deliveries with test money and script-derived ephemeral clerk/driver keys in memory only. The chain cannot verify physical dock contents; external cUSDCMock trust assumptions (pause/block/upgrade/observer) remain. Failed-transfer retry behavior was proven with the local mock token in Phase 1, not by injecting a live cUSDCMock failure.');
 lines.push('');
 

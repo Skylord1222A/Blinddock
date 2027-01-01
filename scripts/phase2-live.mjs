@@ -38,7 +38,8 @@ const MAX_UINT48 = 281_474_976_710_655n;
 const ZERO_HANDLE = `0x${'0'.repeat(64)}`;
 const EVIDENCE_PATH = 'docs/phase2-live-result.json';
 const ROUND_PREFUND = 100_000_000_000n; // 100,000 cUSDC at 6 decimals, round amount, not an order value.
-const GAS_PRICE_WEI = 50_000_000n; // 0.05 gwei, accepted by BSC testnet through publicnode RPC
+const GAS_PRICE_WEI = BigInt(process.env.PHASE2_GAS_PRICE_WEI ?? '50000000');
+const SEND_MAX_ATTEMPTS = Number(process.env.PHASE2_SEND_ATTEMPTS ?? '25');
 const PHASE2_LIMIT = process.env.PHASE2_LIMIT ? Number(process.env.PHASE2_LIMIT) : null;
 const PHASE2_FRESH = process.env.PHASE2_FRESH === '1';
 
@@ -77,10 +78,10 @@ const STATUS = {
 const PRICE = 10_000_000; // 10 cUSDC in 6-decimal base units
 const OFFSETS = {
   NORMAL: { accept: 7200, dispatch: 9000, count: 10800, dispute: 12600 },
-  CANCEL_UNACCEPTED: { accept: 60, dispatch: 80, count: 100, dispute: 120 },
-  REFUND_UNDISPATCHED: { accept: 90, dispatch: 130, count: 150, dispute: 170 },
-  COUNT_EXPIRY: { accept: 120, dispatch: 180, count: 240, dispute: 300 },
-  TIMEOUT: { accept: 120, dispatch: 180, count: 240, dispute: 300 },
+  CANCEL_UNACCEPTED: { accept: 240, dispatch: 300, count: 360, dispute: 420 },
+  REFUND_UNDISPATCHED: { accept: 300, dispatch: 420, count: 480, dispute: 540 },
+  COUNT_EXPIRY: { accept: 300, dispatch: 420, count: 600, dispute: 900 },
+  TIMEOUT: { accept: 300, dispatch: 420, count: 600, dispute: 900 },
 };
 
 function normal(id, name, ordered, billed, clerk, driver, extra = {}) {
@@ -928,7 +929,7 @@ async function main() {
       const start = performance.now();
       let hash = null;
       let lastError = null;
-      for (let attempt = 1; attempt <= 10; attempt += 1) {
+      for (let attempt = 1; attempt <= SEND_MAX_ATTEMPTS; attempt += 1) {
         try {
           hash = await walletFor(account).writeContract({
             address: address ?? evidence.deployment.dockAddress,
@@ -942,8 +943,8 @@ async function main() {
           lastError = error;
           const detail = String(error?.details ?? error?.cause?.details ?? '').slice(0, 120);
           const msg = String(error?.shortMessage ?? error?.message ?? error).slice(0, 240);
-          console.log(`${label} write retry ${attempt}/10: ${msg}${detail ? ` (${detail})` : ''}`);
-          if (attempt < 10) await sleep(Math.min(15000, 3000 + attempt * 2000));
+          console.log(`${label} write retry ${attempt}/${SEND_MAX_ATTEMPTS}: ${msg}${detail ? ` (${detail})` : ''}`);
+          if (attempt < SEND_MAX_ATTEMPTS) await sleep(Math.min(20000, 3000 + attempt * 2000));
         }
       }
       if (!hash) throw lastError ?? new Error(`${label}: failed to submit transaction`);
@@ -1604,6 +1605,38 @@ async function main() {
         let createStart = null;
         if (resuming) {
           deadlines = Object.fromEntries(Object.entries(entry.deadlines ?? {}).map(([k, v]) => [k, BigInt(v)]));
+          const wrongWalletRecorded =
+            guards.some((g) => String(g.label ?? '').includes('wrong wallet submitClerkCount')) &&
+            guards.some((g) => String(g.label ?? '').includes('wrong wallet submitDriverCount'));
+          if (s.billed !== null && !steps.dispatch) {
+            enc.billed = await sdkFor(supplierAcc).encrypt({
+              values: [{ type: 'euint64', value: BigInt(s.billed) }],
+              contractAddress: dockAddress,
+              userAddress: supplierAcc.address,
+            });
+          }
+          const duplicateClerkRecordedOnResume = guards.some((g) =>
+            String(g.label ?? '').includes('duplicate submitClerkCount'),
+          );
+          if (
+            s.clerkCount !== null &&
+            (!steps.clerkCount ||
+              (s.guards === 'duplicate' && !duplicateClerkRecordedOnResume) ||
+              (s.guards === 'wrong_wallet' && !wrongWalletRecorded))
+          ) {
+            enc.clerkCount = await sdkFor(clerkAcc).encrypt({
+              values: [{ type: 'euint64', value: BigInt(s.clerkCount) }],
+              contractAddress: dockAddress,
+              userAddress: clerkAcc.address,
+            });
+          }
+          if (s.driverCount !== null && (!steps.driverCount || (s.guards === 'wrong_wallet' && !wrongWalletRecorded))) {
+            enc.driverCount = await sdkFor(driverAcc).encrypt({
+              values: [{ type: 'euint64', value: BigInt(s.driverCount) }],
+              contractAddress: dockAddress,
+              userAddress: driverAcc.address,
+            });
+          }
           if (s.resolution === 'auditor_award' && !steps.auditorAward) {
             enc.award = await sdkFor(auditorAcc).encrypt({
               values: [{ type: 'euint64', value: BigInt(s.awardQty) }],
@@ -1736,7 +1769,16 @@ async function main() {
         }
 
         if (!s.underfunded) {
-          if (!resuming && s.mode !== 'CANCEL_UNACCEPTED') {
+          const wrongWalletClerkRecorded = guards.some((g) =>
+            String(g.label ?? '').includes('wrong wallet submitClerkCount'),
+          );
+          const wrongWalletDriverRecorded = guards.some((g) =>
+            String(g.label ?? '').includes('wrong wallet submitDriverCount'),
+          );
+          const duplicateClerkRecorded = guards.some((g) =>
+            String(g.label ?? '').includes('duplicate submitClerkCount'),
+          );
+          if (s.mode !== 'CANCEL_UNACCEPTED' && !steps.supplierAccept) {
             steps.supplierAccept = (
               await sendTx({
                 label: `order ${s.id} supplierAccept`,
@@ -1754,7 +1796,7 @@ async function main() {
             ).record;
           }
 
-          if (!resuming && s.billed !== null) {
+          if (s.billed !== null && !steps.dispatch) {
             steps.dispatch = (
               await sendTx({
                 label: `order ${s.id} dispatch`,
@@ -1770,51 +1812,59 @@ async function main() {
           let resolutionStart = null;
           let resolutionEnd = null;
 
-          if (!resuming && s.mode === 'CANCEL_UNACCEPTED') {
-            const ts = await waitUntilAfter(deadlines.accept, `order ${orderId} acceptDeadline`);
-            steps.acceptDeadlineReachedAt = ts;
-            steps.cancelUnaccepted = (
-              await sendTx({
-                label: `order ${s.id} cancelUnaccepted`,
-                account: buyerAcc,
-                functionName: 'cancelUnaccepted',
-                args: [BigInt(orderId)],
-              })
-            ).record;
-          } else if (!resuming && s.mode === 'REFUND_UNDISPATCHED') {
-            const ts = await waitUntilAfter(deadlines.dispatch, `order ${orderId} dispatchDeadline`);
-            steps.dispatchDeadlineReachedAt = ts;
-            steps.refundUndispatched = (
-              await sendTx({
-                label: `order ${s.id} refundUndispatched`,
-                account: buyerAcc,
-                functionName: 'refundUndispatched',
-                args: [BigInt(orderId)],
-              })
-            ).record;
-          } else if (!resuming) {
-            if (s.guards === 'wrong_wallet') {
-              guards.push(
-                await simulateExpectRevert({
-                  label: `order ${s.id} wrong wallet submitClerkCount`,
-                  account: auditorAcc,
-                  functionName: 'submitClerkCount',
-                  args: [BigInt(orderId), enc.clerkCount.encryptedValues[0], enc.clerkCount.inputProof],
-                  expectedSubstring: 'only clerk',
-                }),
-              );
-              guards.push(
-                await simulateExpectRevert({
-                  label: `order ${s.id} wrong wallet submitDriverCount`,
+          if (s.mode === 'CANCEL_UNACCEPTED') {
+            if (!steps.cancelUnaccepted) {
+              const ts = await waitUntilAfter(deadlines.accept, `order ${orderId} acceptDeadline`);
+              steps.acceptDeadlineReachedAt = ts;
+              steps.cancelUnaccepted = (
+                await sendTx({
+                  label: `order ${s.id} cancelUnaccepted`,
                   account: buyerAcc,
-                  functionName: 'submitDriverCount',
-                  args: [BigInt(orderId), enc.driverCount.encryptedValues[0], enc.driverCount.inputProof],
-                  expectedSubstring: 'only driver',
-                }),
-              );
+                  functionName: 'cancelUnaccepted',
+                  args: [BigInt(orderId)],
+                })
+              ).record;
+            }
+          } else if (s.mode === 'REFUND_UNDISPATCHED') {
+            if (!steps.refundUndispatched) {
+              const ts = await waitUntilAfter(deadlines.dispatch, `order ${orderId} dispatchDeadline`);
+              steps.dispatchDeadlineReachedAt = ts;
+              steps.refundUndispatched = (
+                await sendTx({
+                  label: `order ${s.id} refundUndispatched`,
+                  account: buyerAcc,
+                  functionName: 'refundUndispatched',
+                  args: [BigInt(orderId)],
+                })
+              ).record;
+            }
+          } else {
+            if (s.guards === 'wrong_wallet') {
+              if (!wrongWalletClerkRecorded) {
+                guards.push(
+                  await simulateExpectRevert({
+                    label: `order ${s.id} wrong wallet submitClerkCount`,
+                    account: auditorAcc,
+                    functionName: 'submitClerkCount',
+                    args: [BigInt(orderId), enc.clerkCount.encryptedValues[0], enc.clerkCount.inputProof],
+                    expectedSubstring: 'only clerk',
+                  }),
+                );
+              }
+              if (!wrongWalletDriverRecorded) {
+                guards.push(
+                  await simulateExpectRevert({
+                    label: `order ${s.id} wrong wallet submitDriverCount`,
+                    account: buyerAcc,
+                    functionName: 'submitDriverCount',
+                    args: [BigInt(orderId), enc.driverCount.encryptedValues[0], enc.driverCount.inputProof],
+                    expectedSubstring: 'only driver',
+                  }),
+                );
+              }
             }
 
-            if (s.clerkCount !== null) {
+            if (s.clerkCount !== null && !steps.clerkCount) {
               steps.clerkCount = (
                 await sendTx({
                   label: `order ${s.id} submitClerkCount`,
@@ -1823,20 +1873,21 @@ async function main() {
                   args: [BigInt(orderId), enc.clerkCount.encryptedValues[0], enc.clerkCount.inputProof],
                 })
               ).record;
-              if (s.guards === 'duplicate') {
-                guards.push(
-                  await simulateExpectRevert({
-                    label: `order ${s.id} duplicate submitClerkCount`,
-                    account: clerkAcc,
-                    functionName: 'submitClerkCount',
-                    args: [BigInt(orderId), enc.clerkCount.encryptedValues[0], enc.clerkCount.inputProof],
-                    expectedSubstring: 'clerk already submitted',
-                  }),
-                );
-              }
             }
 
-            if (s.driverCount !== null) {
+            if (s.guards === 'duplicate' && s.clerkCount !== null && !duplicateClerkRecorded) {
+              guards.push(
+                await simulateExpectRevert({
+                  label: `order ${s.id} duplicate submitClerkCount`,
+                  account: clerkAcc,
+                  functionName: 'submitClerkCount',
+                  args: [BigInt(orderId), enc.clerkCount.encryptedValues[0], enc.clerkCount.inputProof],
+                  expectedSubstring: 'clerk already submitted',
+                }),
+              );
+            }
+
+            if (s.driverCount !== null && !steps.driverCount) {
               steps.driverCount = (
                 await sendTx({
                   label: `order ${s.id} submitDriverCount`,
@@ -1848,18 +1899,20 @@ async function main() {
             }
 
             if (s.mode === 'COUNT_EXPIRY') {
-              const ts = await waitUntilAfter(deadlines.count, `order ${orderId} countDeadline`);
-              steps.countDeadlineReachedAt = ts;
-              settlementStart = performance.now();
-              steps.expireCounts = (
-                await sendTx({
-                  label: `order ${s.id} expireCounts`,
-                  account: buyerAcc,
-                  functionName: 'expireCounts',
-                  args: [BigInt(orderId)],
-                })
-              ).record;
-            } else {
+              if (!steps.expireCounts) {
+                const ts = await waitUntilAfter(deadlines.count, `order ${orderId} countDeadline`);
+                steps.countDeadlineReachedAt = ts;
+                settlementStart = performance.now();
+                steps.expireCounts = (
+                  await sendTx({
+                    label: `order ${s.id} expireCounts`,
+                    account: buyerAcc,
+                    functionName: 'expireCounts',
+                    args: [BigInt(orderId)],
+                  })
+                ).record;
+              }
+            } else if (!steps.settle) {
               settlementStart = performance.now();
               steps.settle = (
                 await sendTx({
@@ -1870,7 +1923,6 @@ async function main() {
                 })
               ).record;
             }
-
           }
 
           if (s.mode !== 'CANCEL_UNACCEPTED' && s.mode !== 'REFUND_UNDISPATCHED') {
@@ -2292,16 +2344,7 @@ async function main() {
         continue;
       }
       if (existing && existing.status !== 'PASS') {
-        const resumable = Boolean(
-          existing.orderId &&
-            existing.steps?.createOrder &&
-            (existing.steps.settle ||
-              existing.steps.expireCounts ||
-              existing.steps.cancelUnaccepted ||
-              existing.steps.refundUndispatched ||
-              existing.steps.finalizeSettlement ||
-              existing.steps.finalizeSettlementTransfers),
-        );
+        const resumable = Boolean(existing.orderId && existing.steps?.createOrder);
         if (!resumable) {
           throw new Error(
             `Scenario ${s.id} already has non-PASS evidence status ${existing.status} at a stage that cannot be resumed automatically; inspect evidence before rerunning`,
