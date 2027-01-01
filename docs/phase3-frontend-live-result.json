@@ -1,0 +1,1694 @@
+{
+  "phase": 3,
+  "kind": "frontend-live-browser-proof",
+  "startedAt": "2027-01-01T14:35:58.209Z",
+  "mode": "live BSC testnet chain 97 through the static frontend in headless Microsoft Edge, with real Zama FHE SDK encryption/decryption in the browser",
+  "walletNote": "Role actions in this browser run use a test-only EIP-1193 provider injected into the page. It forwards eth_signTypedData_v4 and eth_sendTransaction to a localhost-only Node signer that reads git-ignored .env keys. No private key enters the browser or evidence. The frontend uses the same wallet connection, Zama SDK, encryption, decryption and hardened retry code paths as with a normal injected wallet.",
+  "contract": "0xfed80e9d5a04531bd6299f35a9f13b73160a7237",
+  "cusdc": "0xbD875FBC6048461f703691793049Da082CeF9e78",
+  "chainId": 97,
+  "rpcUrl": "https://data-seed-prebsc-1-s1.bnbchain.org:8545",
+  "roles": {
+    "buyer": "0x4756e3a5348238138ECa8A82d02a7E9fFB461559",
+    "supplier": "0x3FeB895F1e5C21D5513Eb3A0000FC2d3aFDb23d3",
+    "clerk": "0xbCE32Cf1Fa4CC03558f4275118a9Ab1d34048A36",
+    "driver": "0xb76cfFBD92517d5B9a72c9c763cEbeca2d94F7EB",
+    "auditor": "0x8603927Ae8C7E4747B3f6FC24BBFf8c484A64Cf7",
+    "outsider": "0x0f237Ccf984A587c1019603Dbb313Ab634A80b6B"
+  },
+  "orders": {
+    "A": {
+      "orderId": 46,
+      "item": "Dock lot A",
+      "orderedQty": 40,
+      "unitPriceCusdc": 5,
+      "billedQty": 40,
+      "clerkCount": 38,
+      "driverCount": 38,
+      "expected": {
+        "accepted": 38,
+        "paid": 190,
+        "heldAmount": 0,
+        "refund": 10,
+        "finalStatus": "Settled"
+      },
+      "createWatch": [
+        {
+          "atMs": 7,
+          "text": "Validating order inputs…",
+          "cls": "status-box wait",
+          "disabled": true
+        },
+        {
+          "atMs": 237,
+          "text": "Step 1/3 · Encrypting locally with Zama FHE (attempt 1/3) and building the input proof…",
+          "cls": "status-box wait",
+          "disabled": true
+        },
+        {
+          "atMs": 181012,
+          "text": "Step 2/3 · Submitting createOrder (attempt 1/25)…",
+          "cls": "status-box wait",
+          "disabled": true
+        },
+        {
+          "atMs": 185454,
+          "text": "Created transaction submitted. Waiting for confirmation: 0x31e9c2e0b1f8e6404ba296c24c73649dcb46eebbba4b5755af5c412aa8ba9424",
+          "cls": "status-box wait",
+          "disabled": true
+        },
+        {
+          "atMs": 193909,
+          "text": "Order #46 created. Step 3/3 · Decrypting the public funding flag and submitting finalizeFunding with its gateway proof…",
+          "cls": "status-box wait",
+          "disabled": true
+        },
+        {
+          "atMs": 194114,
+          "text": "Order #46: Decrypting the public funding flag (gateway proof)…",
+          "cls": "status-box wait",
+          "disabled": true
+        },
+        {
+          "atMs": 198598,
+          "text": "Order #46: Submitting finalizeFunding (attempt 1/25)…",
+          "cls": "status-box wait",
+          "disabled": true
+        },
+        {
+          "atMs": 200085,
+          "text": "Order #46: finalizeFunding pending 0x3a29c9f82cf560fe58e3ea43abc7ca3bf38d174df4a4bbeaae87691046bc913d",
+          "cls": "status-box wait",
+          "disabled": true
+        },
+        {
+          "atMs": 232830,
+          "text": "Order #46 created and funding verified onchain. It is now awaiting supplier acceptance.",
+          "cls": "status-box ok",
+          "disabled": true
+        }
+      ],
+      "createTxHashes": [
+        "0x31e9c2e0b1f8e6404ba296c24c73649dcb46eebbba4b5755af5c412aa8ba9424",
+        "0x3a29c9f82cf560fe58e3ea43abc7ca3bf38d174df4a4bbeaae87691046bc913d"
+      ],
+      "createTxlog": [
+        {
+          "hash": "0x31e9c2e0b1f8e6404ba296c24c73649dcb46eebbba4b5755af5c412aa8ba9424",
+          "status": "confirmed",
+          "label": "createOrder"
+        },
+        {
+          "hash": "0x3a29c9f82cf560fe58e3ea43abc7ca3bf38d174df4a4bbeaae87691046bc913d",
+          "status": "confirmed",
+          "label": "finalizeFunding(true)"
+        }
+      ],
+      "buyerCreateKv": {
+        "ORDERED QTY": "40 items",
+        "UNIT PRICE": "5 cUSDCMock",
+        "ESCROW TRANSFERRED": "200 cUSDCMock\nreturned transferred amount handle",
+        "SUPPLIER BILLED QTY": "—",
+        "BILLABLE (FHE MIN)": "—",
+        "ACCEPTED (FHE MIN)": "—",
+        "HELD QTY": "—",
+        "HELD AMOUNT": "—",
+        "AWARDED QTY (FHE MIN)": "—",
+        "RESOLUTION TO SUPPLIER": "—",
+        "RESOLUTION TO BUYER": "—"
+      },
+      "buyerCreateResults": "Paid / held / refund result\nSupplier paid\n—\nHeld amount\n—\nBuyer refunded\n—\npaidOut + heldAmount + refundedOut = escrowAmount is enforced by the contract's encrypted accounting.",
+      "clerkTxHashes": ["0x518678cc1423fda3d5f93c4e12003915d909d01b6c38f4f909d34d9994c6beec"],
+      "driverTxHashes": ["0x918f3372434f5fd522fdfdba88d765e92ee8d0d1dc21aa4fd2c0f5d426afe0a5"],
+      "settleWatch": [
+        {
+          "atMs": 16,
+          "text": "Settle · submitting (attempt 1/25)…",
+          "cls": "status-box wait",
+          "disabled": true
+        },
+        {
+          "atMs": 1944,
+          "text": "Settle · pending 0xddbc1b8082975479ffb9af5f89f9251b0089661561b66c0dbe211011ec6a7c8c",
+          "cls": "status-box wait",
+          "disabled": true
+        },
+        {
+          "atMs": 34430,
+          "text": "Settle · confirmed. Refreshing order…",
+          "cls": "status-box wait",
+          "disabled": null
+        },
+        {
+          "atMs": 46853,
+          "text": "Settle completed.",
+          "cls": "status-box ok",
+          "disabled": null
+        }
+      ],
+      "finalizeWatch": [
+        {
+          "atMs": 2,
+          "text": "Finalize settlement…",
+          "cls": "status-box wait",
+          "disabled": true
+        },
+        {
+          "atMs": 2381,
+          "text": "Finalize settlement · submitting (attempt 1/25)…",
+          "cls": "status-box wait",
+          "disabled": true
+        },
+        {
+          "atMs": 3718,
+          "text": "Finalize settlement · pending 0x1e03139fa99fa90d2d8393f8170afe7964c863eb8223d6ba516981a91efde55e",
+          "cls": "status-box wait",
+          "disabled": true
+        },
+        {
+          "atMs": 36201,
+          "text": "Finalize settlement · Decrypting the public settlement completion flag (gateway proof)…",
+          "cls": "status-box wait",
+          "disabled": true
+        },
+        {
+          "atMs": 39859,
+          "text": "Finalize settlement · submitting (attempt 1/25)…",
+          "cls": "status-box wait",
+          "disabled": true
+        },
+        {
+          "atMs": 41444,
+          "text": "Finalize settlement · pending 0x5f16077195bb7c146fdf9e9b422b41db0b32b2d8194255a65bc083027376e4b3",
+          "cls": "status-box wait",
+          "disabled": true
+        },
+        {
+          "atMs": 73882,
+          "text": "Finalize settlement · Decrypting the public held > 0 flag (gateway proof)…",
+          "cls": "status-box wait",
+          "disabled": true
+        },
+        {
+          "atMs": 80487,
+          "text": "Finalize settlement · submitting (attempt 1/25)…",
+          "cls": "status-box wait",
+          "disabled": true
+        },
+        {
+          "atMs": 82071,
+          "text": "Finalize settlement · pending 0xddc168a84c9890f4aaaf849ef8c5ec42f70e5fcb29f75b6ddc09f9bf98586f0f",
+          "cls": "status-box wait",
+          "disabled": true
+        },
+        {
+          "atMs": 114505,
+          "text": "Finalize settlement · confirmed. Refreshing order…",
+          "cls": "status-box wait",
+          "disabled": null
+        },
+        {
+          "atMs": 132134,
+          "text": "Finalize settlement completed. Final status: Settled (held = 0).",
+          "cls": "status-box ok",
+          "disabled": null
+        }
+      ],
+      "settleTxHashes": ["0xddbc1b8082975479ffb9af5f89f9251b0089661561b66c0dbe211011ec6a7c8c"],
+      "finalizeTxHashes": [
+        "0x1e03139fa99fa90d2d8393f8170afe7964c863eb8223d6ba516981a91efde55e",
+        "0x5f16077195bb7c146fdf9e9b422b41db0b32b2d8194255a65bc083027376e4b3",
+        "0xddc168a84c9890f4aaaf849ef8c5ec42f70e5fcb29f75b6ddc09f9bf98586f0f"
+      ],
+      "settleTxlog": [
+        {
+          "hash": "0xddbc1b8082975479ffb9af5f89f9251b0089661561b66c0dbe211011ec6a7c8c",
+          "status": "confirmed",
+          "label": "settle"
+        }
+      ],
+      "finalizeTxlog": [
+        {
+          "hash": "0x1e03139fa99fa90d2d8393f8170afe7964c863eb8223d6ba516981a91efde55e",
+          "status": "confirmed",
+          "label": "retrySettlementTransfers"
+        },
+        {
+          "hash": "0x5f16077195bb7c146fdf9e9b422b41db0b32b2d8194255a65bc083027376e4b3",
+          "status": "confirmed",
+          "label": "finalizeSettlementTransfers"
+        },
+        {
+          "hash": "0xddc168a84c9890f4aaaf849ef8c5ec42f70e5fcb29f75b6ddc09f9bf98586f0f",
+          "status": "confirmed",
+          "label": "finalizeSettlement(held=false)"
+        }
+      ],
+      "buyerSettledKv": {
+        "ORDERED QTY": "40 items",
+        "UNIT PRICE": "5 cUSDCMock",
+        "ESCROW TRANSFERRED": "200 cUSDCMock\nreturned transferred amount handle",
+        "SUPPLIER BILLED QTY": "40 items",
+        "BILLABLE (FHE MIN)": "40 items",
+        "ACCEPTED (FHE MIN)": "38 items",
+        "HELD QTY": "0 items",
+        "HELD AMOUNT": "0 cUSDCMock",
+        "AWARDED QTY (FHE MIN)": "—",
+        "RESOLUTION TO SUPPLIER": "—",
+        "RESOLUTION TO BUYER": "—"
+      },
+      "finalChainStatus": 7
+    },
+    "B": {
+      "orderId": 47,
+      "item": "Dock lot B",
+      "orderedQty": 50,
+      "unitPriceCusdc": 2,
+      "billedQty": 50,
+      "clerkCount": 47,
+      "driverCount": 49,
+      "auditorAwardQty": 1,
+      "expected": {
+        "accepted": 47,
+        "heldQty": 2,
+        "heldAmount": 4,
+        "paid": 94,
+        "refund": 2,
+        "awardedQty": 1,
+        "resolutionToSupplier": 2,
+        "resolutionToBuyer": 2,
+        "finalStatus": "Resolved"
+      },
+      "createWatch": [
+        {
+          "atMs": 13,
+          "text": "Validating order inputs…",
+          "cls": "status-box wait",
+          "disabled": true
+        },
+        {
+          "atMs": 33154,
+          "text": "Step 1/3 · Encrypting locally with Zama FHE (attempt 1/3) and building the input proof…",
+          "cls": "status-box wait",
+          "disabled": true
+        },
+        {
+          "atMs": 38568,
+          "text": "Step 2/3 · Submitting createOrder (attempt 1/25)…",
+          "cls": "status-box wait",
+          "disabled": true
+        },
+        {
+          "atMs": 40104,
+          "text": "Created transaction submitted. Waiting for confirmation: 0xfc45e2eb08ff5e4d2d7b1a236bdfc50be6be451a96e8320ceddbb92f00128201",
+          "cls": "status-box wait",
+          "disabled": true
+        },
+        {
+          "atMs": 74755,
+          "text": "Order #47 created. Step 3/3 · Decrypting the public funding flag and submitting finalizeFunding with its gateway proof…",
+          "cls": "status-box wait",
+          "disabled": true
+        },
+        {
+          "atMs": 74965,
+          "text": "Order #47: Decrypting the public funding flag (gateway proof)…",
+          "cls": "status-box wait",
+          "disabled": true
+        },
+        {
+          "atMs": 79086,
+          "text": "Order #47: Submitting finalizeFunding (attempt 1/25)…",
+          "cls": "status-box wait",
+          "disabled": true
+        },
+        {
+          "atMs": 80580,
+          "text": "Order #47: finalizeFunding pending 0x34ae0c379c34b4149e9ea3aec554435ee4c4c9a1c287e272dfc897e0a2e7330f",
+          "cls": "status-box wait",
+          "disabled": true
+        },
+        {
+          "atMs": 112909,
+          "text": "Order #47 created and funding verified onchain. It is now awaiting supplier acceptance.",
+          "cls": "status-box ok",
+          "disabled": true
+        }
+      ],
+      "createTxHashes": [
+        "0xfc45e2eb08ff5e4d2d7b1a236bdfc50be6be451a96e8320ceddbb92f00128201",
+        "0x34ae0c379c34b4149e9ea3aec554435ee4c4c9a1c287e272dfc897e0a2e7330f"
+      ],
+      "createTxlog": [
+        {
+          "hash": "0xfc45e2eb08ff5e4d2d7b1a236bdfc50be6be451a96e8320ceddbb92f00128201",
+          "status": "confirmed",
+          "label": "createOrder"
+        },
+        {
+          "hash": "0x34ae0c379c34b4149e9ea3aec554435ee4c4c9a1c287e272dfc897e0a2e7330f",
+          "status": "confirmed",
+          "label": "finalizeFunding(true)"
+        }
+      ],
+      "clerkTxHashes": ["0xb7917c8a1f6f30d56e2096ed1b1f7a7fa1df62261dcbb5c830308ebdd72e6a5e"],
+      "driverTxHashes": ["0x0ff563476c5782e63db2f2fdd4376b2c1c71eade6da5ad2f45e340ad70afe425"],
+      "settleWatch": [
+        {
+          "atMs": 11,
+          "text": "Settle · submitting (attempt 1/25)…",
+          "cls": "status-box wait",
+          "disabled": true
+        },
+        {
+          "atMs": 1498,
+          "text": "Settle · pending 0x48c937841b83613592957e547da01bfd2340b0ab7f42644b2d0f7b1329afd026",
+          "cls": "status-box wait",
+          "disabled": true
+        },
+        {
+          "atMs": 33914,
+          "text": "Settle · confirmed. Refreshing order…",
+          "cls": "status-box wait",
+          "disabled": null
+        },
+        {
+          "atMs": 44865,
+          "text": "Settle completed.",
+          "cls": "status-box ok",
+          "disabled": null
+        }
+      ],
+      "finalizeWatch": [
+        {
+          "atMs": 10,
+          "text": "Finalize settlement…",
+          "cls": "status-box wait",
+          "disabled": true
+        },
+        {
+          "atMs": 523,
+          "text": "Finalize settlement · submitting (attempt 1/25)…",
+          "cls": "status-box wait",
+          "disabled": true
+        },
+        {
+          "atMs": 2100,
+          "text": "Finalize settlement · pending 0x339ad76cff700a4bc64e818afcb8e6b0b51c95e32faa9eca516bfc7fde4aaca1",
+          "cls": "status-box wait",
+          "disabled": true
+        },
+        {
+          "atMs": 34703,
+          "text": "Finalize settlement · Decrypting the public settlement completion flag (gateway proof)…",
+          "cls": "status-box wait",
+          "disabled": true
+        },
+        {
+          "atMs": 38399,
+          "text": "Finalize settlement · submitting (attempt 1/25)…",
+          "cls": "status-box wait",
+          "disabled": true
+        },
+        {
+          "atMs": 40245,
+          "text": "Finalize settlement · pending 0x4b4a7dc0085d00916ab73b6bca68e33b24a009a1758d66c2575e37629e29b7f8",
+          "cls": "status-box wait",
+          "disabled": true
+        },
+        {
+          "atMs": 72761,
+          "text": "Finalize settlement · Decrypting the public held > 0 flag (gateway proof)…",
+          "cls": "status-box wait",
+          "disabled": true
+        },
+        {
+          "atMs": 76413,
+          "text": "Finalize settlement · submitting (attempt 1/25)…",
+          "cls": "status-box wait",
+          "disabled": true
+        },
+        {
+          "atMs": 78538,
+          "text": "Finalize settlement · pending 0xcab53e140c7a9a63bebf44fd819520496dd0112a6e4d730274b5fb4fd5ad512b",
+          "cls": "status-box wait",
+          "disabled": true
+        },
+        {
+          "atMs": 110701,
+          "text": "Finalize settlement · confirmed. Refreshing order…",
+          "cls": "status-box wait",
+          "disabled": null
+        },
+        {
+          "atMs": 138044,
+          "text": "Finalize settlement completed. Final status: Disputed (held > 0).",
+          "cls": "status-box ok",
+          "disabled": null
+        }
+      ],
+      "settleTxHashes": ["0x48c937841b83613592957e547da01bfd2340b0ab7f42644b2d0f7b1329afd026"],
+      "finalizeTxHashes": [
+        "0x339ad76cff700a4bc64e818afcb8e6b0b51c95e32faa9eca516bfc7fde4aaca1",
+        "0x4b4a7dc0085d00916ab73b6bca68e33b24a009a1758d66c2575e37629e29b7f8",
+        "0xcab53e140c7a9a63bebf44fd819520496dd0112a6e4d730274b5fb4fd5ad512b"
+      ],
+      "settleTxlog": [
+        {
+          "hash": "0x48c937841b83613592957e547da01bfd2340b0ab7f42644b2d0f7b1329afd026",
+          "status": "confirmed",
+          "label": "settle"
+        }
+      ],
+      "finalizeTxlog": [
+        {
+          "hash": "0x339ad76cff700a4bc64e818afcb8e6b0b51c95e32faa9eca516bfc7fde4aaca1",
+          "status": "confirmed",
+          "label": "retrySettlementTransfers"
+        },
+        {
+          "hash": "0x4b4a7dc0085d00916ab73b6bca68e33b24a009a1758d66c2575e37629e29b7f8",
+          "status": "confirmed",
+          "label": "finalizeSettlementTransfers"
+        },
+        {
+          "hash": "0xcab53e140c7a9a63bebf44fd819520496dd0112a6e4d730274b5fb4fd5ad512b",
+          "status": "confirmed",
+          "label": "finalizeSettlement(held=true)"
+        }
+      ],
+      "buyerDisputedKv": {
+        "ORDERED QTY": "50 items",
+        "UNIT PRICE": "2 cUSDCMock",
+        "ESCROW TRANSFERRED": "100 cUSDCMock\nreturned transferred amount handle",
+        "SUPPLIER BILLED QTY": "50 items",
+        "BILLABLE (FHE MIN)": "50 items",
+        "ACCEPTED (FHE MIN)": "47 items",
+        "HELD QTY": "2 items",
+        "HELD AMOUNT": "4 cUSDCMock",
+        "AWARDED QTY (FHE MIN)": "—",
+        "RESOLUTION TO SUPPLIER": "—",
+        "RESOLUTION TO BUYER": "—"
+      },
+      "auditorKvDisputed": {
+        "BUYER ORDERED QTY": "50 items",
+        "UNIT PRICE": "2 cUSDCMock",
+        "SUPPLIER BILLED QTY": "50 items",
+        "BILLABLE (FHE MIN)": "50 items",
+        "CLERK BLIND COUNT": "47 items",
+        "DRIVER BLIND COUNT": "49 items",
+        "ACCEPTED (FHE MIN)": "47 items",
+        "HELD QTY": "2 items",
+        "HELD AMOUNT": "4 cUSDCMock",
+        "AWARDED QTY (FHE MIN(AWARDQTY, HELDQTY))": "—",
+        "RESOLUTION TO SUPPLIER": "—",
+        "RESOLUTION TO BUYER": "—"
+      },
+      "auditorKvAfterAward": {
+        "BUYER ORDERED QTY": "50 items",
+        "UNIT PRICE": "2 cUSDCMock",
+        "SUPPLIER BILLED QTY": "50 items",
+        "BILLABLE (FHE MIN)": "50 items",
+        "CLERK BLIND COUNT": "47 items",
+        "DRIVER BLIND COUNT": "49 items",
+        "ACCEPTED (FHE MIN)": "47 items",
+        "HELD QTY": "2 items",
+        "HELD AMOUNT": "4 cUSDCMock",
+        "AWARDED QTY (FHE MIN(AWARDQTY, HELDQTY))": "1 items",
+        "RESOLUTION TO SUPPLIER": "2 cUSDCMock",
+        "RESOLUTION TO BUYER": "2 cUSDCMock"
+      },
+      "awardWatch": [
+        {
+          "atMs": 2,
+          "text": "Submit encrypted award · encrypting locally with Zama FHE (attempt 1/3)…",
+          "cls": "status-box wait",
+          "disabled": true
+        },
+        {
+          "atMs": 45661,
+          "text": "Submit encrypted award · submitting (attempt 1/25)…",
+          "cls": "status-box wait",
+          "disabled": true
+        },
+        {
+          "atMs": 47634,
+          "text": "Submit encrypted award · pending 0x32d0de9b755580b114ceb4636bd517718c4cd48b40f451641ad34df2b644299f",
+          "cls": "status-box wait",
+          "disabled": true
+        },
+        {
+          "atMs": 80306,
+          "text": "Submit encrypted award · confirmed. Refreshing order…",
+          "cls": "status-box wait",
+          "disabled": null
+        },
+        {
+          "atMs": 91388,
+          "text": "Submit encrypted award completed.",
+          "cls": "status-box ok",
+          "disabled": null
+        }
+      ],
+      "awardTxHashes": ["0x32d0de9b755580b114ceb4636bd517718c4cd48b40f451641ad34df2b644299f"],
+      "awardTxlog": [
+        {
+          "hash": "0x32d0de9b755580b114ceb4636bd517718c4cd48b40f451641ad34df2b644299f",
+          "status": "confirmed",
+          "label": "auditorAward"
+        }
+      ],
+      "resolutionWatch": [
+        {
+          "atMs": 8,
+          "text": "Finalize resolution · Decrypting the public resolution completion flag (gateway proof)…",
+          "cls": "status-box wait",
+          "disabled": true
+        },
+        {
+          "atMs": 4026,
+          "text": "Finalize resolution · submitting (attempt 1/25)…",
+          "cls": "status-box wait",
+          "disabled": true
+        },
+        {
+          "atMs": 5843,
+          "text": "Finalize resolution · pending 0x14aaa243fe0bd18187ba884e4977e2106eb2fc532cd1ac473b7ea7995946133c",
+          "cls": "status-box wait",
+          "disabled": true
+        },
+        {
+          "atMs": 38442,
+          "text": "Finalize resolution · confirmed. Refreshing order…",
+          "cls": "status-box wait",
+          "disabled": null
+        },
+        {
+          "atMs": 42162,
+          "text": "Finalize resolution completed.",
+          "cls": "status-box ok",
+          "disabled": null
+        }
+      ],
+      "resolutionTxHashes": ["0x14aaa243fe0bd18187ba884e4977e2106eb2fc532cd1ac473b7ea7995946133c"],
+      "resolutionTxlog": [
+        {
+          "hash": "0x14aaa243fe0bd18187ba884e4977e2106eb2fc532cd1ac473b7ea7995946133c",
+          "status": "confirmed",
+          "label": "finalizeResolution"
+        }
+      ],
+      "finalChainStatus": 9
+    }
+  },
+  "steps": [
+    {
+      "orderId": 46,
+      "role": "buyer",
+      "action": "createOrder + finalizeFunding",
+      "txHashes": [
+        "0x31e9c2e0b1f8e6404ba296c24c73649dcb46eebbba4b5755af5c412aa8ba9424",
+        "0x3a29c9f82cf560fe58e3ea43abc7ca3bf38d174df4a4bbeaae87691046bc913d"
+      ],
+      "addedTxlog": [
+        {
+          "hash": "0x31e9c2e0b1f8e6404ba296c24c73649dcb46eebbba4b5755af5c412aa8ba9424",
+          "status": "confirmed",
+          "label": "createOrder"
+        },
+        {
+          "hash": "0x3a29c9f82cf560fe58e3ea43abc7ca3bf38d174df4a4bbeaae87691046bc913d",
+          "status": "confirmed",
+          "label": "finalizeFunding(true)"
+        }
+      ]
+    },
+    {
+      "orderId": 46,
+      "role": "supplier",
+      "action": "supplierAccept",
+      "txHashes": ["0xd714c5ed3e98ae885f8ac09a0344039e21c99ae95d3bd4874ef45024e1a6536c"],
+      "addedTxlog": [
+        {
+          "hash": "0xd714c5ed3e98ae885f8ac09a0344039e21c99ae95d3bd4874ef45024e1a6536c",
+          "status": "confirmed",
+          "label": "supplierAccept"
+        }
+      ],
+      "watchHistory": [
+        {
+          "atMs": 8,
+          "text": "Accept order · submitting (attempt 1/25)…",
+          "cls": "status-box wait",
+          "disabled": true
+        },
+        {
+          "atMs": 440,
+          "text": "Accept order · txpool/RPC congestion: attempt 1/25 failed (Missing or invalid parameters. Double check you have provided the correct parameters.). Retrying in 5s…",
+          "cls": "status-box warn",
+          "disabled": true
+        },
+        {
+          "atMs": 5446,
+          "text": "Accept order · submitting (attempt 2/25)…",
+          "cls": "status-box wait",
+          "disabled": true
+        },
+        {
+          "atMs": 9066,
+          "text": "Accept order · pending 0xd714c5ed3e98ae885f8ac09a0344039e21c99ae95d3bd4874ef45024e1a6536c",
+          "cls": "status-box wait",
+          "disabled": true
+        },
+        {
+          "atMs": 41368,
+          "text": "Accept order · confirmed. Refreshing order…",
+          "cls": "status-box wait",
+          "disabled": null
+        },
+        {
+          "atMs": 45275,
+          "text": "Accept order completed.",
+          "cls": "status-box ok",
+          "disabled": null
+        }
+      ]
+    },
+    {
+      "orderId": 46,
+      "role": "supplier",
+      "action": "dispatch",
+      "txHashes": ["0xc913cd42176952eb010adaee346f108a9649baf6a821c4dff409ae3dd2f096ec"],
+      "addedTxlog": [
+        {
+          "hash": "0xc913cd42176952eb010adaee346f108a9649baf6a821c4dff409ae3dd2f096ec",
+          "status": "confirmed",
+          "label": "dispatch"
+        }
+      ]
+    },
+    {
+      "orderId": 46,
+      "role": "clerk",
+      "action": "submitClerkCount",
+      "txHashes": ["0x518678cc1423fda3d5f93c4e12003915d909d01b6c38f4f909d34d9994c6beec"],
+      "watchHistory": [
+        {
+          "atMs": 2,
+          "text": "Encrypting your count locally (attempt 1/3) and building the input proof…",
+          "cls": "status-box wait",
+          "disabled": true
+        },
+        {
+          "atMs": 41438,
+          "text": "Submitting encrypted count (attempt 1/25)…",
+          "cls": "status-box wait",
+          "disabled": true
+        },
+        {
+          "atMs": 43472,
+          "text": "Encrypted count submitted. Waiting for confirmation: 0x518678cc1423fda3d5f93c4e12003915d909d01b6c38f4f909d34d9994c6beec",
+          "cls": "status-box wait",
+          "disabled": true
+        },
+        {
+          "atMs": 75206,
+          "text": "Count transaction confirmed. Refreshing your view…",
+          "cls": "status-box wait",
+          "disabled": null
+        },
+        {
+          "atMs": 80709,
+          "text": "Your encrypted count was recorded onchain. It cannot be submitted a second time.",
+          "cls": "status-box ok",
+          "disabled": null
+        }
+      ]
+    },
+    {
+      "orderId": 46,
+      "role": "driver",
+      "action": "submitDriverCount",
+      "txHashes": ["0x918f3372434f5fd522fdfdba88d765e92ee8d0d1dc21aa4fd2c0f5d426afe0a5"],
+      "watchHistory": [
+        {
+          "atMs": 2,
+          "text": "Encrypting your count locally (attempt 1/3) and building the input proof…",
+          "cls": "status-box wait",
+          "disabled": true
+        },
+        {
+          "atMs": 39703,
+          "text": "Submitting encrypted count (attempt 1/25)…",
+          "cls": "status-box wait",
+          "disabled": true
+        },
+        {
+          "atMs": 42076,
+          "text": "Encrypted count submitted. Waiting for confirmation: 0x918f3372434f5fd522fdfdba88d765e92ee8d0d1dc21aa4fd2c0f5d426afe0a5",
+          "cls": "status-box wait",
+          "disabled": true
+        },
+        {
+          "atMs": 74262,
+          "text": "Count transaction confirmed. Refreshing your view…",
+          "cls": "status-box wait",
+          "disabled": null
+        },
+        {
+          "atMs": 79364,
+          "text": "Your encrypted count was recorded onchain. It cannot be submitted a second time.",
+          "cls": "status-box ok",
+          "disabled": null
+        }
+      ]
+    },
+    {
+      "orderId": 46,
+      "role": "buyer",
+      "action": "settle",
+      "txHashes": ["0xddbc1b8082975479ffb9af5f89f9251b0089661561b66c0dbe211011ec6a7c8c"],
+      "addedTxlog": [
+        {
+          "hash": "0xddbc1b8082975479ffb9af5f89f9251b0089661561b66c0dbe211011ec6a7c8c",
+          "status": "confirmed",
+          "label": "settle"
+        }
+      ]
+    },
+    {
+      "orderId": 46,
+      "role": "buyer",
+      "action": "finalizeSettlementTransfers + finalizeSettlement",
+      "txHashes": [
+        "0x1e03139fa99fa90d2d8393f8170afe7964c863eb8223d6ba516981a91efde55e",
+        "0x5f16077195bb7c146fdf9e9b422b41db0b32b2d8194255a65bc083027376e4b3",
+        "0xddc168a84c9890f4aaaf849ef8c5ec42f70e5fcb29f75b6ddc09f9bf98586f0f"
+      ],
+      "addedTxlog": [
+        {
+          "hash": "0x1e03139fa99fa90d2d8393f8170afe7964c863eb8223d6ba516981a91efde55e",
+          "status": "confirmed",
+          "label": "retrySettlementTransfers"
+        },
+        {
+          "hash": "0x5f16077195bb7c146fdf9e9b422b41db0b32b2d8194255a65bc083027376e4b3",
+          "status": "confirmed",
+          "label": "finalizeSettlementTransfers"
+        },
+        {
+          "hash": "0xddc168a84c9890f4aaaf849ef8c5ec42f70e5fcb29f75b6ddc09f9bf98586f0f",
+          "status": "confirmed",
+          "label": "finalizeSettlement(held=false)"
+        }
+      ]
+    },
+    {
+      "orderId": 47,
+      "role": "buyer",
+      "action": "createOrder + finalizeFunding",
+      "txHashes": [
+        "0xfc45e2eb08ff5e4d2d7b1a236bdfc50be6be451a96e8320ceddbb92f00128201",
+        "0x34ae0c379c34b4149e9ea3aec554435ee4c4c9a1c287e272dfc897e0a2e7330f"
+      ],
+      "addedTxlog": [
+        {
+          "hash": "0xfc45e2eb08ff5e4d2d7b1a236bdfc50be6be451a96e8320ceddbb92f00128201",
+          "status": "confirmed",
+          "label": "createOrder"
+        },
+        {
+          "hash": "0x34ae0c379c34b4149e9ea3aec554435ee4c4c9a1c287e272dfc897e0a2e7330f",
+          "status": "confirmed",
+          "label": "finalizeFunding(true)"
+        }
+      ]
+    },
+    {
+      "orderId": 47,
+      "role": "supplier",
+      "action": "supplierAccept",
+      "txHashes": ["0x3a80b1e6a62e0e23276926d8132a69f7184590b9ed572245406dd27e92836101"],
+      "addedTxlog": [
+        {
+          "hash": "0x3a80b1e6a62e0e23276926d8132a69f7184590b9ed572245406dd27e92836101",
+          "status": "confirmed",
+          "label": "supplierAccept"
+        }
+      ]
+    },
+    {
+      "orderId": 47,
+      "role": "supplier",
+      "action": "dispatch",
+      "txHashes": ["0xc60e5384cd06757fc20b6489c163059492baf320b4fd3ffebeb4c5de69135b4d"],
+      "addedTxlog": [
+        {
+          "hash": "0xc60e5384cd06757fc20b6489c163059492baf320b4fd3ffebeb4c5de69135b4d",
+          "status": "confirmed",
+          "label": "dispatch"
+        }
+      ]
+    },
+    {
+      "orderId": 47,
+      "role": "clerk",
+      "action": "submitClerkCount",
+      "txHashes": ["0xb7917c8a1f6f30d56e2096ed1b1f7a7fa1df62261dcbb5c830308ebdd72e6a5e"]
+    },
+    {
+      "orderId": 47,
+      "role": "driver",
+      "action": "submitDriverCount",
+      "txHashes": ["0x0ff563476c5782e63db2f2fdd4376b2c1c71eade6da5ad2f45e340ad70afe425"]
+    },
+    {
+      "orderId": 47,
+      "role": "buyer",
+      "action": "settle",
+      "txHashes": ["0x48c937841b83613592957e547da01bfd2340b0ab7f42644b2d0f7b1329afd026"],
+      "addedTxlog": [
+        {
+          "hash": "0x48c937841b83613592957e547da01bfd2340b0ab7f42644b2d0f7b1329afd026",
+          "status": "confirmed",
+          "label": "settle"
+        }
+      ]
+    },
+    {
+      "orderId": 47,
+      "role": "buyer",
+      "action": "finalizeSettlementTransfers + finalizeSettlement",
+      "txHashes": [
+        "0x339ad76cff700a4bc64e818afcb8e6b0b51c95e32faa9eca516bfc7fde4aaca1",
+        "0x4b4a7dc0085d00916ab73b6bca68e33b24a009a1758d66c2575e37629e29b7f8",
+        "0xcab53e140c7a9a63bebf44fd819520496dd0112a6e4d730274b5fb4fd5ad512b"
+      ],
+      "addedTxlog": [
+        {
+          "hash": "0x339ad76cff700a4bc64e818afcb8e6b0b51c95e32faa9eca516bfc7fde4aaca1",
+          "status": "confirmed",
+          "label": "retrySettlementTransfers"
+        },
+        {
+          "hash": "0x4b4a7dc0085d00916ab73b6bca68e33b24a009a1758d66c2575e37629e29b7f8",
+          "status": "confirmed",
+          "label": "finalizeSettlementTransfers"
+        },
+        {
+          "hash": "0xcab53e140c7a9a63bebf44fd819520496dd0112a6e4d730274b5fb4fd5ad512b",
+          "status": "confirmed",
+          "label": "finalizeSettlement(held=true)"
+        }
+      ]
+    },
+    {
+      "orderId": 47,
+      "role": "auditor",
+      "action": "auditorAward",
+      "txHashes": ["0x32d0de9b755580b114ceb4636bd517718c4cd48b40f451641ad34df2b644299f"],
+      "addedTxlog": [
+        {
+          "hash": "0x32d0de9b755580b114ceb4636bd517718c4cd48b40f451641ad34df2b644299f",
+          "status": "confirmed",
+          "label": "auditorAward"
+        }
+      ]
+    },
+    {
+      "orderId": 47,
+      "role": "auditor",
+      "action": "finalizeResolution",
+      "txHashes": ["0x14aaa243fe0bd18187ba884e4977e2106eb2fc532cd1ac473b7ea7995946133c"],
+      "addedTxlog": [
+        {
+          "hash": "0x14aaa243fe0bd18187ba884e4977e2106eb2fc532cd1ac473b7ea7995946133c",
+          "status": "confirmed",
+          "label": "finalizeResolution"
+        }
+      ]
+    }
+  ],
+  "screenshots": [
+    "docs/frontend/01-demo.png",
+    "docs/frontend/02-public-no-wallet.png",
+    "docs/frontend/03-buyer-order-created.png",
+    "docs/frontend/04-buyer-wrong-wallet.png",
+    "docs/frontend/05-supplier-accept.png",
+    "docs/frontend/06-supplier-dispatched.png",
+    "docs/frontend/07-clerk-entry.png",
+    "docs/frontend/08-clerk-own-count.png",
+    "docs/frontend/09-driver-entry.png",
+    "docs/frontend/10-driver-own-count.png",
+    "docs/frontend/11-buyer-settled.png",
+    "docs/frontend/12-public-settled.png",
+    "docs/frontend/13-auditor-not-disputed.png",
+    "docs/frontend/14-buyer-disputed.png",
+    "docs/frontend/15-public-disputed.png",
+    "docs/frontend/16-auditor-disputed.png",
+    "docs/frontend/17-auditor-awarded.png",
+    "docs/frontend/18-auditor-resolved.png",
+    "docs/frontend/19-auditor-wrong-wallet.png",
+    "docs/frontend/20-public-resolved.png",
+    "docs/frontend/21-demo-mobile.png"
+  ],
+  "privacy": {
+    "clerkOrderAEntry": {
+      "role": "clerk",
+      "orderId": 46,
+      "panelText": "ORDER #46\nDock lot A\nYour clerk count (whole items, encrypted locally)\nEncrypt & submit my count\n\nOne submission only. The contract stores your count encrypted and readable only by your wallet, and later uses FHE min/max to compute settlement without revealing either blind count.",
+      "screenTextHead": "Clerk Blind dock count\n\nYou only see the order ID, the generic item name, and your own count entry. The ordered quantity, supplier bill and unit price are never displayed or decrypted on this screen, and your count is encrypted before it leaves the browser.\n\nConnected wallet: 0xbCE32Cf1Fa4CC03558f4275118a9Ab1d34048A36. This must be the clerk named on the order.\nLoad order\nOrder #46\nOrder #2\nORDER #46\nDock lot A\nYour clerk count (whole items, encrypted locally)\nEncrypt & submit my count\n\nOne subm",
+      "privateDomNodesInScreenRoot": 0,
+      "forbiddenLabelFoundInPanel": null,
+      "forbiddenHandlesChecked": 6,
+      "forbiddenHandlesNames": ["orderedQty", "unitPrice", "escrowAmount", "billedQty", "billable", "fundingFlag"],
+      "leakedForbiddenHandlesInRelayerOrSignature": [],
+      "leakedForbiddenHandlesInPanel": [],
+      "relayerRequests": [],
+      "signedTypedDataCount": 0,
+      "signAccounts": [],
+      "ownHandleName": "clerkCount",
+      "hasOwnCountValue": false
+    },
+    "clerkOrderADone": {
+      "role": "clerk",
+      "orderId": 46,
+      "panelText": "ORDER #46\nDock lot A\nYour submitted count (readable only by your clerk wallet)\n38 items\nYour count is recorded onchain. It can be submitted once. Only your clerk wallet can decrypt it.",
+      "screenTextHead": "Clerk Blind dock count\n\nYou only see the order ID, the generic item name, and your own count entry. The ordered quantity, supplier bill and unit price are never displayed or decrypted on this screen, and your count is encrypted before it leaves the browser.\n\nConnected wallet: 0xbCE32Cf1Fa4CC03558f4275118a9Ab1d34048A36. This must be the clerk named on the order.\nLoad order\nOrder #46\nOrder #2\nORDER #46\nDock lot A\nYour submitted count (readable only by your clerk wallet)\n38 items\nYour count is reco",
+      "privateDomNodesInScreenRoot": 0,
+      "forbiddenLabelFoundInPanel": null,
+      "forbiddenHandlesChecked": 6,
+      "forbiddenHandlesNames": ["orderedQty", "unitPrice", "escrowAmount", "billedQty", "billable", "fundingFlag"],
+      "leakedForbiddenHandlesInRelayerOrSignature": [],
+      "leakedForbiddenHandlesInPanel": [],
+      "relayerRequests": [
+        {
+          "url": "https://relayer.testnet.zama.org/v2/input-proof",
+          "method": "POST",
+          "bodyLen": 30000
+        },
+        {
+          "url": "https://relayer.testnet.zama.org/v2/input-proof/ece5dd72-846c-49ca-8b31-303634c55439",
+          "method": "GET",
+          "bodyLen": 0
+        },
+        {
+          "url": "https://relayer.testnet.zama.org/v2/user-decrypt",
+          "method": "POST",
+          "bodyLen": 2369
+        },
+        {
+          "url": "https://relayer.testnet.zama.org/v2/user-decrypt/d113e080-bf52-43aa-9249-df328582164d",
+          "method": "GET",
+          "bodyLen": 0
+        }
+      ],
+      "signedTypedDataCount": 1,
+      "signAccounts": ["0xbce32cf1fa4cc03558f4275118a9ab1d34048a36"],
+      "ownHandleName": "clerkCount",
+      "hasOwnCountValue": true
+    },
+    "driverOrderAEntry": {
+      "role": "driver",
+      "orderId": 46,
+      "panelText": "ORDER #46\nDock lot A\nYour driver count (whole items, encrypted locally)\nEncrypt & submit my count\n\nOne submission only. The contract stores your count encrypted and readable only by your wallet, and later uses FHE min/max to compute settlement without revealing either blind count.",
+      "screenTextHead": "Driver Blind dock count\n\nYou only see the order ID, the generic item name, and your own count entry. The ordered quantity, supplier bill and unit price are never displayed or decrypted on this screen, and your count is encrypted before it leaves the browser. You may already know how much was loaded; this screen never asks for or shows it.\n\nConnected wallet: 0xb76cfFBD92517d5B9a72c9c763cEbeca2d94F7EB. This must be the driver named on the order.\nLoad order\nOrder #46\nOrder #2\nORDER #46\nDock lot A\nY",
+      "privateDomNodesInScreenRoot": 0,
+      "forbiddenLabelFoundInPanel": null,
+      "forbiddenHandlesChecked": 7,
+      "forbiddenHandlesNames": [
+        "orderedQty",
+        "unitPrice",
+        "escrowAmount",
+        "billedQty",
+        "billable",
+        "clerkCount",
+        "fundingFlag"
+      ],
+      "leakedForbiddenHandlesInRelayerOrSignature": [],
+      "leakedForbiddenHandlesInPanel": [],
+      "relayerRequests": [],
+      "signedTypedDataCount": 0,
+      "signAccounts": [],
+      "ownHandleName": "driverCount",
+      "hasOwnCountValue": false
+    },
+    "driverOrderADone": {
+      "role": "driver",
+      "orderId": 46,
+      "panelText": "ORDER #46\nDock lot A\nYour submitted count (readable only by your driver wallet)\n38 items\nYour count is recorded onchain. It can be submitted once. Only your driver wallet can decrypt it.",
+      "screenTextHead": "Driver Blind dock count\n\nYou only see the order ID, the generic item name, and your own count entry. The ordered quantity, supplier bill and unit price are never displayed or decrypted on this screen, and your count is encrypted before it leaves the browser. You may already know how much was loaded; this screen never asks for or shows it.\n\nConnected wallet: 0xb76cfFBD92517d5B9a72c9c763cEbeca2d94F7EB. This must be the driver named on the order.\nLoad order\nOrder #46\nOrder #2\nORDER #46\nDock lot A\nY",
+      "privateDomNodesInScreenRoot": 0,
+      "forbiddenLabelFoundInPanel": null,
+      "forbiddenHandlesChecked": 7,
+      "forbiddenHandlesNames": [
+        "orderedQty",
+        "unitPrice",
+        "escrowAmount",
+        "billedQty",
+        "billable",
+        "clerkCount",
+        "fundingFlag"
+      ],
+      "leakedForbiddenHandlesInRelayerOrSignature": [],
+      "leakedForbiddenHandlesInPanel": [],
+      "relayerRequests": [
+        {
+          "url": "https://relayer.testnet.zama.org/v2/input-proof",
+          "method": "POST",
+          "bodyLen": 30000
+        },
+        {
+          "url": "https://relayer.testnet.zama.org/v2/input-proof/a8d365de-8726-4577-a278-78691d652b7b",
+          "method": "GET",
+          "bodyLen": 0
+        },
+        {
+          "url": "https://relayer.testnet.zama.org/v2/user-decrypt",
+          "method": "POST",
+          "bodyLen": 2369
+        },
+        {
+          "url": "https://relayer.testnet.zama.org/v2/user-decrypt/0a21cfd6-3482-4298-847e-a817fb6f664c",
+          "method": "GET",
+          "bodyLen": 0
+        }
+      ],
+      "signedTypedDataCount": 1,
+      "signAccounts": ["0xb76cffbd92517d5b9a72c9c763cebeca2d94f7eb"],
+      "ownHandleName": "driverCount",
+      "hasOwnCountValue": true
+    }
+  },
+  "wrongWallet": {
+    "buyer": {
+      "connectedWallet": "0x0f237Ccf984A587c1019603Dbb313Ab634A80b6B",
+      "errorText": "Wrong wallet: connected 0x0f237Ccf984A587c1019603Dbb313Ab634A80b6B is not a named party on this order. This screen needs the buyer wallet (0x4756e3a5348238138ECa8A82d02a7E9fFB461559). No encrypted terms were requested and no action is available.",
+      "privateDomNodesWhileWrong": 0
+    },
+    "supplier": {
+      "connectedWallet": "0x0f237Ccf984A587c1019603Dbb313Ab634A80b6B",
+      "errorText": "Wrong wallet: connected 0x0f237Ccf984A587c1019603Dbb313Ab634A80b6B is not a named party on this order. This screen needs the supplier wallet (0x3FeB895F1e5C21D5513Eb3A0000FC2d3aFDb23d3). No encrypted terms were requested and no action is available.",
+      "privateDomNodesWhileWrong": 0
+    },
+    "clerk": {
+      "connectedWallet": "0xb76cfFBD92517d5B9a72c9c763cEbeca2d94F7EB",
+      "errorText": "Wrong wallet: connected 0xb76cfFBD92517d5B9a72c9c763cEbeca2d94F7EB is not the named clerk for this order. No private data was requested and no count can be submitted from this wallet.",
+      "privateDomNodesWhileWrong": 0
+    },
+    "driver": {
+      "connectedWallet": "0xbCE32Cf1Fa4CC03558f4275118a9Ab1d34048A36",
+      "errorText": "Wrong wallet: connected 0xbCE32Cf1Fa4CC03558f4275118a9Ab1d34048A36 is not the named driver for this order. No private data was requested and no count can be submitted from this wallet.",
+      "privateDomNodesWhileWrong": 0
+    },
+    "auditorOnSettled": {
+      "orderId": 46,
+      "text": "This order is not held/disputed. The auditor ACL is granted only when settlement is finalized as Disputed (held > 0); no encrypted data was requested.",
+      "privateDomNodes": 0
+    },
+    "auditor": {
+      "connectedWallet": "0x0f237Ccf984A587c1019603Dbb313Ab634A80b6B",
+      "errorText": "Wrong wallet: connected 0x0f237Ccf984A587c1019603Dbb313Ab634A80b6B is not a named party on this order. This screen needs the auditor wallet (0x8603927Ae8C7E4747B3f6FC24BBFf8c484A64Cf7). No encrypted terms were requested and no award is available.",
+      "privateDomNodesWhileWrong": 0
+    }
+  },
+  "retry": {
+    "action": "supplierAccept",
+    "injectedError": "txpool is full (armed once in test-only injected provider)",
+    "seenVisibleCongestionState": true,
+    "acceptTxHashes": ["0xd714c5ed3e98ae885f8ac09a0344039e21c99ae95d3bd4874ef45024e1a6536c"],
+    "history": [
+      {
+        "atMs": 8,
+        "text": "Accept order · submitting (attempt 1/25)…",
+        "cls": "status-box wait",
+        "disabled": true
+      },
+      {
+        "atMs": 440,
+        "text": "Accept order · txpool/RPC congestion: attempt 1/25 failed (Missing or invalid parameters. Double check you have provided the correct parameters.). Retrying in 5s…",
+        "cls": "status-box warn",
+        "disabled": true
+      },
+      {
+        "atMs": 5446,
+        "text": "Accept order · submitting (attempt 2/25)…",
+        "cls": "status-box wait",
+        "disabled": true
+      },
+      {
+        "atMs": 9066,
+        "text": "Accept order · pending 0xd714c5ed3e98ae885f8ac09a0344039e21c99ae95d3bd4874ef45024e1a6536c",
+        "cls": "status-box wait",
+        "disabled": true
+      },
+      {
+        "atMs": 41368,
+        "text": "Accept order · confirmed. Refreshing order…",
+        "cls": "status-box wait",
+        "disabled": null
+      },
+      {
+        "atMs": 45275,
+        "text": "Accept order completed.",
+        "cls": "status-box ok",
+        "disabled": null
+      }
+    ]
+  },
+  "funding": {
+    "infoBeforeWrap": "Operator for BlindDock: yes · Wrapped cUSDCMock: 69513.999999 cUSDCMock · USDCMock underlying: 100000 cUSDCMock. Wrapping a round amount is visible; order escrow stays encrypted.",
+    "wrappedBefore": 69513.999999,
+    "wrappedAfter": 69513.999999,
+    "wrapTxHashes": [],
+    "operatorBefore": "yes"
+  },
+  "demo": {
+    "banner": "BSC TESTNET · chain 97 · test money only\ncUSDCMock is a test token. No real funds. Contract is not on mainnet.",
+    "stepBadge": "Step 1 of 9",
+    "tourButton": "Play 108s tour",
+    "firstTxLink": "https://testnet.bscscan.com/tx/0x6e7ff38351c2a85be17aa108b570166f2b5e9b63c06e2b98767e66338e98057f",
+    "txLinks": ["https://testnet.bscscan.com/tx/0x6e7ff38351c2a85be17aa108b570166f2b5e9b63c06e2b98767e66338e98057f"],
+    "walletConnected": false,
+    "cards": 5,
+    "playingLabelAfterStart": "Pause tour",
+    "step2BadgeAfterNext": "Step 2 of 9",
+    "steps": 9,
+    "autoAdvanceMsPerStep": 12000,
+    "autoAdvanceTotalSeconds": 108,
+    "mobile": {
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "bannerVisible": true
+    }
+  },
+  "publicView": {
+    "phase2Order2NoWallet": {
+      "orderId": 2,
+      "flagText": "held > 0\nfalse (Settled: public flag decrypted false)",
+      "url": "http://127.0.0.1:54227/#/public",
+      "hash": "#/public",
+      "walletConnected": false,
+      "dom": {
+        "kvNodes": 0,
+        "resultTiles": 0,
+        "termsSections": 0,
+        "partyNodes": 5,
+        "deadlineNodes": 4
+      },
+      "amountWordMatchInPublicCard": null,
+      "panelText": "ORDER #2\nGoods lot 2\nSettled\nBuyer\n0x4756e3a5348238138ECa8A82d02a7E9fFB461559\nSupplier\n0x3FeB895F1e5C21D5513Eb3A0000FC2d3aFDb23d3\nClerk\n0xbCE32Cf1Fa4CC03558f4275118a9Ab1d34048A36\nDriver\n0xb76cfFBD92517d5B9a72c9c763cEbeca2d94F7EB\nAuditor\n0x8603927Ae8C7E4747B3f6FC24BBFf8c484A64Cf7\nAccept by\n2027-01-01T02:12:44Z\nDispatch by\n2027-01-01T02:42:44Z\nCount by\n2027-01-01T03:12:44Z\nDispute by\n2027-01-01T03:42:44Z\nheld > 0\nfalse (Settled: public flag decrypted false)\n\nPublic page: wallets, timing, generic item name, status and the held > 0 flag only. No ordered qty, billed qty, blind counts, unit price, paid, held or refund amount is fetched or displayed."
+    },
+    "orderASettled": {
+      "orderId": 46,
+      "flagText": "held > 0\nfalse (Settled: public flag decrypted false)",
+      "url": "http://127.0.0.1:54227/#/public",
+      "hash": "#/public",
+      "walletConnected": true,
+      "dom": {
+        "kvNodes": 0,
+        "resultTiles": 0,
+        "termsSections": 0,
+        "partyNodes": 5,
+        "deadlineNodes": 4
+      },
+      "amountWordMatchInPublicCard": null,
+      "panelText": "ORDER #46\nDock lot A\nSettled\nBuyer\n0x4756e3a5348238138ECa8A82d02a7E9fFB461559\nSupplier\n0x3FeB895F1e5C21D5513Eb3A0000FC2d3aFDb23d3\nClerk\n0xbCE32Cf1Fa4CC03558f4275118a9Ab1d34048A36\nDriver\n0xb76cfFBD92517d5B9a72c9c763cEbeca2d94F7EB\nAuditor\n0x8603927Ae8C7E4747B3f6FC24BBFf8c484A64Cf7\nAccept by\n2027-01-01T14:44:30Z\nDispatch by\n2027-01-01T14:54:30Z\nCount by\n2027-01-01T15:06:30Z\nDispute by\n2027-01-01T15:31:30Z\nheld > 0\nfalse (Settled: public flag decrypted false)\n\nPublic page: wallets, timing, generic item name, status and the held > 0 flag only. No ordered qty, billed qty, blind counts, unit price, paid, held or refund amount is fetched or displayed."
+    },
+    "orderBDisputed": {
+      "orderId": 47,
+      "flagText": "held > 0\ntrue (Disputed: public flag decrypted true)",
+      "url": "http://127.0.0.1:54227/#/public",
+      "hash": "#/public",
+      "walletConnected": true,
+      "dom": {
+        "kvNodes": 0,
+        "resultTiles": 0,
+        "termsSections": 0,
+        "partyNodes": 5,
+        "deadlineNodes": 4
+      },
+      "amountWordMatchInPublicCard": null,
+      "panelText": "ORDER #47\nDock lot B\nDisputed (held > 0)\nBuyer\n0x4756e3a5348238138ECa8A82d02a7E9fFB461559\nSupplier\n0x3FeB895F1e5C21D5513Eb3A0000FC2d3aFDb23d3\nClerk\n0xbCE32Cf1Fa4CC03558f4275118a9Ab1d34048A36\nDriver\n0xb76cfFBD92517d5B9a72c9c763cEbeca2d94F7EB\nAuditor\n0x8603927Ae8C7E4747B3f6FC24BBFf8c484A64Cf7\nAccept by\n2027-01-01T14:58:54Z\nDispatch by\n2027-01-01T15:08:54Z\nCount by\n2027-01-01T15:20:54Z\nDispute by\n2027-01-01T15:45:54Z\nheld > 0\ntrue (Disputed: public flag decrypted true)\n\nPublic page: wallets, timing, generic item name, status and the held > 0 flag only. No ordered qty, billed qty, blind counts, unit price, paid, held or refund amount is fetched or displayed."
+    },
+    "orderBResolved": {
+      "orderId": 47,
+      "flagText": "held > 0\ntrue (Disputed earlier with held > 0; the current public flag now reports resolution transfer completion = true)",
+      "url": "http://127.0.0.1:54227/#/public",
+      "hash": "#/public",
+      "walletConnected": true,
+      "dom": {
+        "kvNodes": 0,
+        "resultTiles": 0,
+        "termsSections": 0,
+        "partyNodes": 5,
+        "deadlineNodes": 4
+      },
+      "amountWordMatchInPublicCard": null,
+      "panelText": "ORDER #47\nDock lot B\nResolved\nBuyer\n0x4756e3a5348238138ECa8A82d02a7E9fFB461559\nSupplier\n0x3FeB895F1e5C21D5513Eb3A0000FC2d3aFDb23d3\nClerk\n0xbCE32Cf1Fa4CC03558f4275118a9Ab1d34048A36\nDriver\n0xb76cfFBD92517d5B9a72c9c763cEbeca2d94F7EB\nAuditor\n0x8603927Ae8C7E4747B3f6FC24BBFf8c484A64Cf7\nAccept by\n2027-01-01T14:58:54Z\nDispatch by\n2027-01-01T15:08:54Z\nCount by\n2027-01-01T15:20:54Z\nDispute by\n2027-01-01T15:45:54Z\nheld > 0\ntrue (Disputed earlier with held > 0; the current public flag now reports resolution transfer completion = true)\n\nPublic page: wallets, timing, generic item name, status and the held > 0 flag only. No ordered qty, billed qty, blind counts, unit price, paid, held or refund amount is fetched or displayed."
+    }
+  },
+  "urlAndStorage": {
+    "localStorage": {
+      "blinddock_recent_orders_v1": "[47,46,2]"
+    },
+    "sessionStorageKeys": [],
+    "href": "http://127.0.0.1:54227/#/demo",
+    "trustedFrontendUrlsVisited": ["#/demo", "#/buyer", "#/supplier", "#/clerk", "#/driver", "#/auditor", "#/public"],
+    "note": "Hash routes carry only screen names. localStorage stores recent order IDs only."
+  },
+  "nodeVerification": {
+    "orderA": {
+      "orderId": 46,
+      "values": {
+        "orderedQty": "40",
+        "unitPrice": "5000000",
+        "escrowAmount": "200000000",
+        "billedQty": "40",
+        "billable": "40",
+        "accepted": "38",
+        "heldQty": "0",
+        "heldAmount": "0",
+        "paidOut": "190000000",
+        "refundedOut": "10000000"
+      },
+      "expected": {
+        "orderedQty": "40",
+        "unitPrice": "5000000",
+        "escrowAmount": "200000000",
+        "billedQty": "40",
+        "billable": "40",
+        "accepted": "38",
+        "heldQty": "0",
+        "heldAmount": "0",
+        "paidOut": "190000000",
+        "refundedOut": "10000000"
+      },
+      "mismatches": []
+    },
+    "orderB": {
+      "orderId": 47,
+      "values": {
+        "orderedQty": "50",
+        "unitPrice": "2000000",
+        "escrowAmount": "100000000",
+        "billedQty": "50",
+        "billable": "50",
+        "accepted": "47",
+        "heldQty": "2",
+        "heldAmount": "4000000",
+        "paidOut": "94000000",
+        "refundedOut": "2000000",
+        "awardedQty": "1",
+        "resolutionToSupplier": "2000000",
+        "resolutionToBuyer": "2000000"
+      },
+      "expected": {
+        "orderedQty": "50",
+        "unitPrice": "2000000",
+        "escrowAmount": "100000000",
+        "billedQty": "50",
+        "billable": "50",
+        "accepted": "47",
+        "heldQty": "2",
+        "heldAmount": "4000000",
+        "paidOut": "94000000",
+        "refundedOut": "2000000",
+        "awardedQty": "1",
+        "resolutionToSupplier": "2000000",
+        "resolutionToBuyer": "2000000"
+      },
+      "mismatches": []
+    }
+  },
+  "console": {
+    "jsExceptions": [],
+    "consoleErrors": [],
+    "consoleMessages": []
+  },
+  "limits": [
+    "Headless Edge with an injected local test signer was used for browser automation; no MetaMask extension was installed. The UI was not manually clicked by a human in this run.",
+    "Test money only: BSC testnet chain 97, mock USDCMock and cUSDCMock test wrapper. Amounts are in cUSDCMock base units with 6 decimals, not real USD.",
+    "Role keys were read only by a localhost test signer from git-ignored .env; no key was printed or committed.",
+    "Live flow latency depends on public BSC testnet RPC and the Zama relayer; this run records its own measured timings."
+  ],
+  "failures": [],
+  "chain": {
+    "chainId": 97,
+    "blockNumber": 151892537,
+    "blockTimestamp": 1798813725,
+    "blockTimeIso": "2027-01-01T14:28:45.000Z"
+  },
+  "orderCountBefore": 45,
+  "checks": [
+    {
+      "label": "live chain id is BSC testnet 97",
+      "pass": true
+    },
+    {
+      "label": "demo shows testnet banner",
+      "pass": true
+    },
+    {
+      "label": "demo page works without wallet connection",
+      "pass": true
+    },
+    {
+      "label": "demo tour advances to step 2",
+      "pass": true
+    },
+    {
+      "label": "demo step links a real explorer tx",
+      "pass": true
+    },
+    {
+      "label": "public order 2 held flag shows: false (Settled",
+      "pass": true
+    },
+    {
+      "label": "public order 2 renders no encrypted amount fields",
+      "pass": true
+    },
+    {
+      "label": "public order 2 cards contain no amount labels",
+      "pass": true
+    },
+    {
+      "label": "public order 2 URL hash contains no order id or amounts",
+      "pass": true
+    },
+    {
+      "label": "public view works with no wallet connected",
+      "pass": true
+    },
+    {
+      "label": "buyer has enough wrapped cUSDCMock for two test orders",
+      "pass": true
+    },
+    {
+      "label": "buyer created order #46 through the frontend",
+      "pass": true
+    },
+    {
+      "label": "createOrder and finalizeFunding were submitted from the UI",
+      "pass": true
+    },
+    {
+      "label": "buyer decrypts own encrypted terms after create",
+      "pass": true
+    },
+    {
+      "label": "buyer screen shows clear wrong-wallet error",
+      "pass": true
+    },
+    {
+      "label": "buyer screen shows no decrypted terms while wrong wallet is connected",
+      "pass": true
+    },
+    {
+      "label": "txpool congestion retry state was visible to the user before supplierAccept succeeded",
+      "pass": true
+    },
+    {
+      "label": "supplier decrypts own billed qty and billable after dispatch",
+      "pass": true
+    },
+    {
+      "label": "supplier screen shows clear wrong-wallet error",
+      "pass": true
+    },
+    {
+      "label": "supplier screen shows no decrypted terms while wrong wallet is connected",
+      "pass": true
+    },
+    {
+      "label": "clerk screen shows clear wrong-wallet error",
+      "pass": true
+    },
+    {
+      "label": "clerk screen hides count/private nodes while wrong wallet connected",
+      "pass": true
+    },
+    {
+      "label": "clerk screen (before submit) has no order/bill/price/result DOM nodes",
+      "pass": true
+    },
+    {
+      "label": "clerk screen (before submit) panel text has no order/bill/price labels",
+      "pass": true
+    },
+    {
+      "label": "clerk privacy check found forbidden order handles to verify (before submit)",
+      "pass": true
+    },
+    {
+      "label": "clerk screen (before submit) relayer/signature traffic never references non-own handles",
+      "pass": true
+    },
+    {
+      "label": "clerk screen (before submit) DOM never contains non-own handles",
+      "pass": true
+    },
+    {
+      "label": "clerk screen (after submit) has no order/bill/price/result DOM nodes",
+      "pass": true
+    },
+    {
+      "label": "clerk screen (after submit) panel text has no order/bill/price labels",
+      "pass": true
+    },
+    {
+      "label": "clerk privacy check found forbidden order handles to verify (after submit)",
+      "pass": true
+    },
+    {
+      "label": "clerk screen (after submit) relayer/signature traffic never references non-own handles",
+      "pass": true
+    },
+    {
+      "label": "clerk screen (after submit) DOM never contains non-own handles",
+      "pass": true
+    },
+    {
+      "label": "clerk screen signed only with the clerk wallet",
+      "pass": true
+    },
+    {
+      "label": "clerk can read back only own submitted count",
+      "pass": true
+    },
+    {
+      "label": "driver screen shows clear wrong-wallet error",
+      "pass": true
+    },
+    {
+      "label": "driver screen hides count/private nodes while wrong wallet connected",
+      "pass": true
+    },
+    {
+      "label": "driver screen (before submit) has no order/bill/price/result DOM nodes",
+      "pass": true
+    },
+    {
+      "label": "driver screen (before submit) panel text has no order/bill/price labels",
+      "pass": true
+    },
+    {
+      "label": "driver privacy check found forbidden order handles to verify (before submit)",
+      "pass": true
+    },
+    {
+      "label": "driver screen (before submit) relayer/signature traffic never references non-own handles",
+      "pass": true
+    },
+    {
+      "label": "driver screen (before submit) DOM never contains non-own handles",
+      "pass": true
+    },
+    {
+      "label": "driver screen (after submit) has no order/bill/price/result DOM nodes",
+      "pass": true
+    },
+    {
+      "label": "driver screen (after submit) panel text has no order/bill/price labels",
+      "pass": true
+    },
+    {
+      "label": "driver privacy check found forbidden order handles to verify (after submit)",
+      "pass": true
+    },
+    {
+      "label": "driver screen (after submit) relayer/signature traffic never references non-own handles",
+      "pass": true
+    },
+    {
+      "label": "driver screen (after submit) DOM never contains non-own handles",
+      "pass": true
+    },
+    {
+      "label": "driver screen signed only with the driver wallet",
+      "pass": true
+    },
+    {
+      "label": "Order A final status is Settled (held = 0)",
+      "pass": true
+    },
+    {
+      "label": "Order A buyer sees paid 190, held 0, refund 10",
+      "pass": true
+    },
+    {
+      "label": "node buyer-ACL decryption of order 46 matches expected settlement values",
+      "pass": true
+    },
+    {
+      "label": "Order A onchain status is 7 Settled",
+      "pass": true
+    },
+    {
+      "label": "public order 46 held flag shows: false (Settled",
+      "pass": true
+    },
+    {
+      "label": "public order 46 renders no encrypted amount fields",
+      "pass": true
+    },
+    {
+      "label": "public order 46 cards contain no amount labels",
+      "pass": true
+    },
+    {
+      "label": "public order 46 URL hash contains no order id or amounts",
+      "pass": true
+    },
+    {
+      "label": "auditor screen refuses non-disputed order with clear message",
+      "pass": true
+    },
+    {
+      "label": "auditor screen renders no encrypted fields for non-disputed order",
+      "pass": true
+    },
+    {
+      "label": "buyer created order #47 through the frontend",
+      "pass": true
+    },
+    {
+      "label": "clerk screen shows clear wrong-wallet error",
+      "pass": true
+    },
+    {
+      "label": "clerk screen hides count/private nodes while wrong wallet connected",
+      "pass": true
+    },
+    {
+      "label": "driver screen shows clear wrong-wallet error",
+      "pass": true
+    },
+    {
+      "label": "driver screen hides count/private nodes while wrong wallet connected",
+      "pass": true
+    },
+    {
+      "label": "Order B final status is Disputed (held > 0)",
+      "pass": true
+    },
+    {
+      "label": "public order 47 held flag shows: true (Disputed",
+      "pass": true
+    },
+    {
+      "label": "public order 47 renders no encrypted amount fields",
+      "pass": true
+    },
+    {
+      "label": "public order 47 cards contain no amount labels",
+      "pass": true
+    },
+    {
+      "label": "public order 47 URL hash contains no order id or amounts",
+      "pass": true
+    },
+    {
+      "label": "auditor decrypts disputed context (ordered 50, unit 2, billed 50, counts 47/49, held 4)",
+      "pass": true
+    },
+    {
+      "label": "auditor sees awarded qty 1, supplier 2, buyer 2 after encrypted award",
+      "pass": true
+    },
+    {
+      "label": "auditor sees final resolution after Resolved",
+      "pass": true
+    },
+    {
+      "label": "auditor screen shows clear wrong-wallet error",
+      "pass": true
+    },
+    {
+      "label": "auditor screen shows no decrypted terms while wrong wallet is connected",
+      "pass": true
+    },
+    {
+      "label": "public order 47 held flag shows: true",
+      "pass": true
+    },
+    {
+      "label": "public order 47 renders no encrypted amount fields",
+      "pass": true
+    },
+    {
+      "label": "public order 47 cards contain no amount labels",
+      "pass": true
+    },
+    {
+      "label": "public order 47 URL hash contains no order id or amounts",
+      "pass": true
+    },
+    {
+      "label": "Order B onchain status is 9 Resolved",
+      "pass": true
+    },
+    {
+      "label": "node buyer-ACL decryption of order 47 matches expected settlement values",
+      "pass": true
+    },
+    {
+      "label": "mobile demo layout has no horizontal overflow and keeps the testnet banner",
+      "pass": true
+    },
+    {
+      "label": "localStorage contains no amount/price/qty fields",
+      "pass": true
+    },
+    {
+      "label": "localStorage only stores recent order IDs",
+      "pass": true
+    },
+    {
+      "label": "no uncaught JavaScript exceptions in the browser",
+      "pass": true
+    },
+    {
+      "label": "frontend console logs contain no amounts",
+      "pass": true
+    }
+  ],
+  "gasSetup": {
+    "balancesBefore": {
+      "buyer": "18902980850000000",
+      "supplier": "831545050000000",
+      "clerk": "1648245000000000",
+      "driver": "1648299500000000",
+      "auditor": "1800473300000000",
+      "outsider": "668026550000000"
+    },
+    "topups": []
+  },
+  "nodeClockShiftMs": -433325,
+  "walletSignerStats": {
+    "signTypedData": 6,
+    "sendTransaction": 22
+  },
+  "finishedAt": "2027-01-01T15:04:57.196Z"
+}
