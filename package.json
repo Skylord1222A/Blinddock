@@ -25,7 +25,9 @@
     "phase1:reference": "hardhat test test/BlindDockReference.ts",
     "phase2:live": "node scripts/phase2-live.mjs",
     "phase2:proofs": "node scripts/phase2-proofs.mjs",
-    "phase2:verify": "node scripts/phase2-verify.mjs"
+    "phase2:verify": "node scripts/phase2-verify.mjs",
+    "frontend:build": "node scripts/build-frontend.mjs",
+    "frontend:serve": "node scripts/serve-frontend.mjs"
   },
   "dependencies": {
     "@fhevm/solidity": "0.14.9",
