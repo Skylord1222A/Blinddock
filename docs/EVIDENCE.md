@@ -1,7 +1,8 @@
-# BlindDock Phase 0 Gate Evidence
+# BlindDock Evidence (Phase 0 gate, Phase 1 local mock, Phase 2 live)
 
+- **Current status (2027-01-01):** Phase 2 is deployed on BSC testnet chain 97, verified on Sourcify, and passed 40/40 live deliveries, 20/20 unauthorized-decryption denials and 2/2 authorized role reads. See section 10 below and the generated per-scenario proofs in `docs/proofs.md`.
+- **Phase 0 scope (sections 1-7, historical):** Phase 0 gate only. This is **not** Phase 1 approval and does not claim the full BlindDock contract, truth table or UI exists.
 - **Date:** 2026-12-31. Machine-clock ISO times below ran about 7 minutes ahead of the relayer and chain; the relayer HTTP `Date` header and BSC block timestamps are the network references.
-- **Scope:** Phase 0 gate only. This is **not** Phase 1 approval and does not claim the full BlindDock contract, truth table or UI exists.
 - **Final run commit:** `d5348f3566591251ae5db3244c10788f5744733b` (`git.trackedDirty: false`).
 - **Final result:** **PASS** on live BSC testnet (chain 97) using real Zama FHE host contracts and the live cUSDCMock token.
 - **Raw evidence:** `docs/phase0-live-result.json` (final PASS run), `docs/phase0-live-attempt1-clock-skew.json`, `docs/phase0-live-attempt2-balance-absolute.json` (earlier failed attempts, kept below).
@@ -240,7 +241,7 @@ The buyer wallet needs tBNB for gas (0.02 tBNB funded all attempts here). The li
 ## 8. Phase 1 local mock evidence (2026-12-31) — NOT live / NOT real FHE
 
 - **Note:** this section records the first Phase 1 local mock run. Section 9 below records the settlement/resolution transfer-retry fix and supersedes the parts of this section that describe immediate final resolution or `heldAmount = E - P - R`.
-- **Scope:** Phase 1 contract and local mock tests only. Phase 0 sections above are unchanged. No Phase 2 deployment or live delivery run has happened.
+- **Scope:** Phase 1 contract and local mock tests only. Phase 0 sections above are unchanged. At the time of this Phase 1 evidence, no Phase 2 deployment or live delivery run had happened; Phase 2 later ran — see section 10.
 - **Contract commit:** `113648a9226c6b38eb56ff2c228d22a058e2ef14` (`Implement BlindDock encrypted order and settlement contract`).
 - **Test/harness commit:** `6ea3054779bf8eca2c62ca63ff30005c258f577a` (`Add Phase 1 local mock harness, focused suite, and 100-case reference suite`).
 - **Build:** Solidity `0.8.27`, `evmVersion: cancun`, optimizer enabled `runs: 200`. Deployed bytecode `17,094` bytes, init code `18,586` bytes (both below EIP-170 `24,576`).
@@ -302,14 +303,14 @@ The 90 funded reference cases exercise: 60 with both counts present, 10 missing 
 
 ### What this local mock evidence does NOT prove
 
-- It does not prove real Zama FHE execution, live cUSDCMock `confidentialTransferFrom`/operator behavior, live zero/insufficient transfer return values, gateway proof verification on BSC testnet, gas/HCU costs, or live ACL denial. Those are Phase 2 work on chain 97.
+- It does not prove real Zama FHE execution, live cUSDCMock `confidentialTransferFrom`/operator behavior, live zero/insufficient transfer return values, gateway proof verification on BSC testnet, gas/HCU costs, or live ACL denial. Those were Phase 2 work on chain 97 and are now covered by the live Phase 2 evidence in section 10; this local mock evidence still does not prove them.
 - The mock token was extended with local-only `setOperator`/`isOperator` and `confidentialTransferFrom` helpers to exercise the contract's operator flow; it remains a local mock.
 - External token failure modes (cUSDCMock owner pause/block/upgrade/observer) are trust assumptions; `heldAmount` always tracks actual remaining contract escrow, and `retryRefund` covers failed-funding/cancelled refunds only. These belong in the Phase 4 threat model.
-- No Phase 2 deployment has started.
+- No Phase 2 deployment had started at the time of this Phase 1 evidence; Phase 2 has since run and passed — see section 10.
 
 ## 9. Phase 1 retry-fix local mock evidence (2027-01-01) — NOT live / NOT real FHE
 
-- **Scope:** fixes Phase 1 final-resolution and settlement transfer handling. No Phase 2 deployment, live script, live delivery or live proof verification has started.
+- **Scope:** fixes Phase 1 final-resolution and settlement transfer handling in local mock. At the time of this Phase 1 evidence, no Phase 2 deployment, live script, live delivery or live proof verification had started; Phase 2 later ran — see section 10.
 - **Base Phase 1 commits:** contract `113648a9226c6b38eb56ff2c228d22a058e2ef14`; tests/harness `6ea3054779bf8eca2c62ca63ff30005c258f577a`; docs `6efa088`. **Retry-fix code/test commit:** `fb83466423e3db6c1140cf85e08140915b6d9056` (`Add retryable settlement and resolution transfers with completion proof gating`); documentation is committed separately after it.
 - **Build:** Solidity `0.8.27`, `evmVersion: cancun`, optimizer enabled `runs: 200`. Deployed bytecode `18,992` bytes, init code `20,498` bytes (both below EIP-170 `24,576`).
 - **Environment:** Hardhat 3 cleartext mock network with `@fhevm/hardhat-plugin-v3@0.14.2` and the local `contracts/mocks/MockConfidentialToken.sol`. The mock token is not ERC-7984 and the cleartext network does not execute real Zama FHE. Local tests shift `Date.now` backward 3,600 s so the mock KMS `startTimestamp` stays behind the simulated chain time; this is a local test-harness clock workaround only.
@@ -368,8 +369,94 @@ The 90 funded reference cases exercise: 60 with both counts present, 10 missing 
 
 ### What this local mock evidence does NOT prove
 
-- It does not prove real Zama FHE execution, live cUSDCMock `confidentialTransferFrom`/operator behavior, live zero/insufficient/partial transfer return values, live token revert behavior, gateway proof verification on BSC testnet, gas/HCU costs, or live ACL denial. Those are Phase 2 work on chain 97.
+- It does not prove real Zama FHE execution, live cUSDCMock `confidentialTransferFrom`/operator behavior, live zero/insufficient/partial transfer return values, live token revert behavior, gateway proof verification on BSC testnet, gas/HCU costs, or live ACL denial. Those were Phase 2 work on chain 97 and are now covered by the live Phase 2 evidence in section 10; this local mock evidence still does not prove them.
 - The mock token's `setTransferFailure`/`clearTransferFailure` controls are local test-only tools; they are not an ERC-7984 or production token API.
 - Completion proofs rely on the token returning the actual moved amount and on the gateway proof verifier being sound; both are assumed and only exercised with the local mock in Phase 1.
 - Retry and finalization are permissionless but require some caller to submit them; if the external token permanently fails or never permits a nonzero transfer, funds stay in the pending state with retry available rather than reaching a final status. External token failure/trust assumptions belong in the Phase 4 threat model and live checks in Phase 2.
-- No Phase 2 deployment has started.
+- No Phase 2 deployment had started at the time of this Phase 1 evidence; Phase 2 has since run and passed — see section 10.
+
+## 10. Phase 2 live deployment and deliveries on BSC testnet chain 97 (2027-01-01) — LIVE
+
+- **Scope:** live deployment, Sourcify source verification, 40 live deliveries, 20 unauthorized-decryption attempts, 2 authorized role reads, accounting/balance invariants, gas/HCU/timing statistics. Real Zama FHE host contracts and live `cUSDCMock`; no Hardhat mock network or mock token is used for this section.
+- **Run window:** raw evidence `startedAt` `2026-12-31T23:53:43.063Z`, final `completedAt` `2027-01-01T11:30:44.903Z` (resumed batches after RPC congestion and role gas top-ups).
+- **Git state during the run:** evidence `git.commit` `6333fe90c48a6bc5528d651b3ca14d2f21562393` with `trackedDirty: true` (Phase 2 retry/resume/ACL fixes, proofs generator and docs were uncommitted while the batch ran; they are committed after this evidence, and raw evidence is not retroactively edited). Deployed contract source commit: `fb83466423e3db6c1140cf85e08140915b6d9056`; `contracts/BlindDock.sol` is identical to that commit.
+- **Raw evidence:** `docs/phase2-live-result.json` (final PASS state), `docs/phase2-verification.json` (Sourcify verify). Generated human-readable proofs: `docs/proofs.md` (every scenario, per-step tx hashes, gas, HCU, decrypted values, ACL attempts). Regenerate with `node scripts/phase2-proofs.mjs` (or `npm run phase2:proofs`).
+- **Final result:** **PASS** — 40/40 orders PASS, 20/20 unauthorized attempts denied, 2/2 authorized role reads pass, all accounting/resolution/conservation/balance/value/guard invariants pass, `undecodedExecutorLogsTotal: 0`, `failures: []`.
+- **Not Phase 3:** frontend, judge page, video, X/HackQuest submission and docs packaging are not part of this evidence.
+
+### Deployment and source verification
+
+| Item | Value |
+|---|---|
+| BlindDock contract | `0xfed80e9d5a04531bd6299f35a9f13b73160a7237` |
+| Deploy tx | `0x87a6d949639b45795657ffbb33af47eda1c07609ab6e3db2b9a2907345802422` block `151775172`, gas `4,280,555`, fee `428,055,500,000,000` wei, success |
+| Onchain code | `18,992` bytes; init code `20,498` bytes |
+| Compiler | `0.8.27+commit.40a35a09`, EVM `cancun`, optimizer runs `200` |
+| Sourcify | `VERIFIED`, `exact_match` creation and runtime, verifiedAt `2027-01-01T00:22:23Z`; ABI `43/43` entries exact canonical match |
+| Lookup | `https://sourcify.dev/server/v2/contract/97/0xfed80e9d5a04531bd6299f35a9f13b73160a7237` |
+| cUSDCMock proxy | `0xbD875FBC6048461f703691793049Da082CeF9e78` (implementation `0xc2200ccdb8900a7678f0223528536332c2496795`), underlying USDCMock `0xF468c93b4F9c5Fc72698d0674B7C5c61ceD124DC`, decimals `6`, rate `1`, symbol `cUSDCMock` |
+| FHE host contracts | ACL `0x9Adac873Ae2f737AF011f0778305Cff0B220ac36`, HCULimit `0x7bDfa66E82659de3e47C6bc69E97B82f7142441E`, KMS verifier `0x1F7CAD0c05fDED5F988683AdfDB4F242b310cdcB`, input verifier `0xDd378841F0125656b97818d9d371e1027Df4c424`, input verifying contract `0x483b9dE06E4E4C7D35CCf5837A1668487406D955`, decryption verifying contract `0x5D8BD78e2ea6bbE41f26dFe9fdaEAa349e077478`, gateway chain id `10901` |
+
+Live role accounts: buyer `0x4756e3a5348238138ECa8A82d02a7E9fFB461559`, supplier `0x3FeB895F1e5C21D5513Eb3A0000FC2d3aFDb23d3`, clerk `0xbCE32Cf1Fa4CC03558f4275118a9Ab1d34048A36`, driver `0xb76cfFBD92517d5B9a72c9c763cEbeca2d94F7EB`, auditor `0x8603927Ae8C7E4747B3f6FC24BBFf8c484A64Cf7`, outsider `0x0f237Ccf984A587c1019603Dbb313Ab634A80b6B`, poorBuyer `0x2D4b49A8C71951eF40f89a6Db000cFAfb1DE2787`. Script-derived clerk/driver keys exist only in script memory; `.env` is git-ignored and was not committed.
+
+### Live deliveries (40/40 PASS)
+
+Scenario ids 1–40 map to order ids 1–8, 10–41 (order 9 was abandoned during RPC congestion and replaced by scenario 9 order 10; see below). The table shows final accounting in token base units (6 decimals) and resolution supplier/buyer amounts:
+
+| # | Scenario | Order | Final status | Escrow | Paid | Refund | Held | Resolution S/B |
+|---:|---|---:|---|---:|---:|---:|---:|---|
+| 1 | `exact_100` | 1 | Settled | 1,000,000,000 | 1,000,000,000 | 0 | 0 | 0/0 |
+| 2 | `short_92_92` | 2 | Settled | 1,000,000,000 | 920,000,000 | 80,000,000 | 0 | 0/0 |
+| 3 | `over_counts_105_105` | 3 | Settled | 1,000,000,000 | 1,000,000,000 | 0 | 0 | 0/0 |
+| 4 | `overbilled_120` | 4 | Settled | 1,000,000,000 | 1,000,000,000 | 0 | 0 | 0/0 |
+| 5 | `duplicate_clerk_97` | 5 | Settled (duplicate guard 1/1 PASS) | 1,000,000,000 | 970,000,000 | 30,000,000 | 0 | 0/0 |
+| 6 | `wrong_wallet_clerk_98` | 6 | Settled (wrong-wallet guards 2/2 PASS) | 1,000,000,000 | 980,000,000 | 20,000,000 | 0 | 0/0 |
+| 7 | `disagree_92_95_held30` | 7 | Resolved (supplier accepts held) | 1,000,000,000 | 920,000,000 | 50,000,000 | 30,000,000 | 0/30,000,000 |
+| 8 | `underfunded_poor_buyer` | 8 | FailedFunding | 0 | 0 | 0 | 0 | 0/0 |
+| 9 | `accepted_no_dispatch_refund` | 10 | Cancelled (refund) | 1,000,000,000 | 0 | 1,000,000,000 | 0 | 0/0 |
+| 10 | `expired_unaccepted_refund` | 11 | Cancelled (refund) | 1,000,000,000 | 0 | 1,000,000,000 | 0 | 0/0 |
+| 11 | `driver_missing_clerk92_award92` | 12 | Resolved (auditor award 92) | 1,000,000,000 | 0 | 0 | 1,000,000,000 | 920,000,000/80,000,000 |
+| 12 | `missing_both_billed80_award50` | 13 | Resolved (auditor award 50) | 1,000,000,000 | 0 | 200,000,000 | 800,000,000 | 500,000,000/300,000,000 |
+| 13 | `auditor_timeout_odd_1_3` | 14 | Resolved (timeout 50/50, odd unit to buyer) | 3 | 0 | 0 | 3 | 1/2 |
+| 14 | `zero_value_transfer_0_0` | 15 | Settled (zero supplier transfer, full refund) | 1,000,000,000 | 0 | 1,000,000,000 | 0 | 0/0 |
+| 15–40 | remaining exact/short/over/overbilled cases | 16–41 | Settled | varies | accepted * price | escrow - paid | 0 | 0/0 |
+
+Every order PASS includes: decrypted values equal the expected plaintext reference; `paidOut + refundedOut + heldAmount = escrowAmount`; when held, `resolutionToSupplier + resolutionToBuyer = heldAmount`; buyer and supplier confidential balance deltas match expected and sum to zero; every guard simulation reverted with its expected error. Details for scenarios 15–40 (`short_80_80`, `over_counts_110_110`, `overbilled_150_counts_100`, `overbilled_80_counts_90`, `exact_50`, `short_50_48`, `exact_120`, `short_88_88`, `over_counts_101_101`, `overbilled_101_counts_99`, `exact_75`, `short_70_68`, `over_counts_200_200`, `overbilled_130_counts_100`, `exact_10`, `short_10_9`, `exact_100_rice`, `short_100_92`, `overbilled_120_counts_95`, `overbilled_110_counts_92`, `exact_60`, `short_60_57`, `over_counts_80_80_ordered70`, `exact_40`, `short_40_36`, `exact_90`) are in `docs/proofs.md`; each has 9 txs with real input proofs and gateway decryptions.
+
+### Privacy and ACL results
+
+- **Authorized role reads (2/2 PASS):** the account that was clerk on order 5 decrypted only its own `clerkCount` handle to `97` (expected `97`); the account that was driver on order 6 decrypted only its own `driverCount` handle to `98` (expected `98`).
+- **Unauthorized decryption attempts (20/20 DENIED):** every attempt targeted a real non-zero encrypted handle on the live contract with an unauthorized signer and failed before returning any clear value; all 20 returned `NotEntitledError` with code `NOT_ENTITLED`.
+- **Archived ACL script failures:** the first ACL-check pass produced 22 `ReferenceError` failures (2 authorized + 20 unauthorized) because the check helper referenced `dockAddress` outside its scope. Those records are preserved in `previousAclCheckFailures` and are not counted as ACL denials; after fixing the helper scope the checks were rerun and the 2/2 and 20/20 results above are the rerun results.
+- By design, only `fundingFlag`, the settlement completion flag, `heldFlag` (`held > 0`) and the resolution completion flag are publicly decryptable, each through the official gateway proof verified onchain with `FHE.checkSignatures`; sizes, prices, counts, paid/refunded/held amounts and resolution amounts remained encrypted in live batches. The script also performed authorized gateway decryptions to record evidence values; every unauthorized decryption attempt was denied (20/20 `NotEntitledError`).
+- Buyer wrapped a **round** `100,000 cUSDC` pre-fund, not the exact value of any order (wrapping reveals its amount); role gas top-ups were separate tBNB transfers only.
+
+### Gas, HCU, fee and timing statistics (347 txs)
+
+| Metric | Statistic |
+|---|---|
+| Gas per tx | median `397,614`, mean `619,718`, min `67,359`, max `1,597,596`, total `215,041,983` (n=347) |
+| Global HCU per tx | median `0`, mean `703,550`, max `3,990,064`, total `244,131,752` (n=347) |
+| Max HCU depth per tx | max `1,727,000` |
+| Total fee | `19,674,798,800,000,000` wei = `0.01967480` tBNB |
+| Flow duration (all 40) | median `291,031` ms, max `1,588,017` ms (n=40) |
+| Total with pre-encryption (all 40) | median `356,275` ms (n=40) |
+| Settlement finalization (all) | median `108,086` ms, max `713,798` ms (n=37) |
+| Resolution (all) | median `71,241` ms, max `73,908` ms (n=4) |
+| Uninterrupted flow (excluding resumed ids 3, 33) | median `289,780` ms (n=38) |
+| Uninterrupted total with pre-encryption | median `354,332` ms (n=38) |
+| Uninterrupted settlement finalization | median `108,086` ms (n=35) |
+| Uninterrupted resolution | median `71,241` ms (n=4) |
+| Undecoded executor logs | `0` |
+
+HCU limits read from chain `HCULimit` on 2026-12-31 (Phase 0) remain `getMaxHCUPerTx()` = `20,000,000` and `getMaxHCUDepthPerTx()` = `5,000,000`; the largest observed live Phase 2 values (`3,990,064` global HCU and `1,727,000` depth) are well inside them (they are not stored in the Phase 2 raw JSON). Highest-gas txs are `auditorAward` at `1,597,596` / `1,597,584` gas (HCU `2,414,064`) and `settle` at `1,570,815` gas (HCU `3,990,064`, max depth `1,727,000`). Representative tx hashes: deploy `0x87a6d949...5802422`; scenario 1 settle `0x24a8cf2d7e3c11b4ffe47e579569991572893793a563c0b3890cf1e7a9e27130`; scenario 11 auditorAward `0xe9b63b5907809a00209ce9850be02055bf5e2f056cb7b4dae1e9fee1169488c8`; scenario 12 auditorAward `0x2d3b0576f7954a07f0e2c12c376549ba43b482c8eac4f6fd031451b63beb0068`; scenario 33 create `0xa3430b344322efb78d66ae27612168d72e47d617b397f39971887047a2bd11ba`, finalizeFunding `0x400dd9dbf7ad61fd40da1995d799e685478c227396f1c24901a4e046ae760f9d`, supplierAccept `0x8d7125cdcd75f03574b1ef68da9dfe1a2e8b052678417bb97831193a30d271ca`, dispatch `0xf08555842103f0937cb74806977dc739cbf458c1efb9339359e4b5d3de66329d`. Full per-step tx hashes for every scenario are in `docs/proofs.md` and `docs/phase2-live-result.json`.
+
+### Failures, corrections and workarounds recorded honestly
+
+- **RPC/gas price:** earlier batches used `https://bsc-testnet-rpc.publicnode.com` with `0.05 gwei` (`50,000,000` wei) and intermittently hit `txpool is full`; the original RPC rejected `0.05 gwei` with minimum `0.1 gwei` (`100,000,000` wei). Final batches therefore used `https://data-seed-prebsc-1-s1.bnbchain.org:8545` for reads and sends with explicit `PHASE2_GAS_PRICE_WEI=100000000`. The script retries sends up to 25 times and resumes interrupted scenarios from saved evidence without recreating orders or paying twice. Evidence still contains transactions mined at both effective gas prices (`100,000,000` and `50,000,000` wei).
+- **Prior top-level failures while resuming (4):** (1) an early assertion `BlindDock is not operator for buyer cUSDC after setOperator` (pre-fund/operator setup state from earlier Phase 0 work; corrected by the script's operator check and resumed pre-fund); (2) a publicnode `txpool is full` send failure; (3) and (4) two `submitClerkCount` failures described next.
+- **Low-gas clerk diagnosis and fix:** scenario 33 order 34 `submitClerkCount` reverted with empty `execution reverted: 0x` after 25 retries. `eth_call` and `debug_traceCall` showed the input proof verified and ACL checks succeeded, and `eth_estimateGas` without a `gasPrice` override succeeded; with the explicit `0.1 gwei` gas price it failed because the clerk balance (`16550700000000` wei) was below the tx gas cost. Fix: `ensureRoleGas` topped up low role balances from the buyer at the same gas price — clerk `16550700000000 -> 2000000000000000` wei (sent `1983449300000000`, tx `0x46d66a2da76d57904ae67ba4055830702ba372e2a0e51976d0c39cc0c255e840`), driver `48626750000000 -> 2000000000000000` wei (sent `1951373250000000`, tx `0xcb28fb70886b5295d371f0dd28921ebc71812049a35f87404d60b2e2b056d976`), auditor `380482000000000 -> 2000000000000000` wei (sent `1619518000000000`, tx `0xffe920ea46365fc232c4b843b2e986a537578c27950fc6d5fb31c2f0a5122227`). After top-up scenarios 33–40 passed with fresh proofs.
+- **Abandoned scenario 9 order 9:** RPC congestion delayed `supplierAccept` past the original 90 s accept deadline; it reverted (`accept deadline passed`). Order 9 was archived in `abandonedAttempts` and replaced by a fresh scenario 9 order 10 after widening mode deadlines; it is not counted as a PASS delivery.
+- **Pre-fund history:** pre-fund step records are merged across resumed attempts. The recorded wrap tx (block `151775212`) predates the recorded mint tx (block `151775743`): an earlier pre-fund attempt had already obtained and approved underlying and wrapped the round `100,000 cUSDC`; a resume then minted an extra `100,000 USDCMock` underlying and approved it, while wrap was not repeated because the buyer already held `100,000 cUSDCMock`. The extra underlying sits in the buyer wallet and is not part of any order escrow. `preFund.tbnbFunding.*.balanceAfterWei` is a stale `0` from the first attempt and is not a real balance. Buyer tBNB was externally funded by faucet; script tBNB funding/top-ups came from the buyer and were spent only on gas.
+- **Resumed timing:** scenarios `3` and `33` were resumed after an RPC/low-gas pause; their flow/settlement/total timings are approximated from chain block timestamps and include the pause gap (flagged `timingContainsRpcOutageGap`); uninterrupted medians exclude them. Scenario 33 flow was `1,588,017` ms including the low-gas pause. Scenario 39 flow was `758,486` ms and settlement `552,347` ms from normal chain congestion, not a resumed scenario.
+- **Limits of this live evidence:** testnet and test money only; testnet keys are throwaway and ephemeral clerk/driver keys are script-derived in memory. The chain cannot verify physical dock contents. External `cUSDCMock` trust assumptions (owner pause/block/upgrade/observer, and reliance on returned moved amounts) remain. Failed-transfer retry behavior (zero-return, revert, partial) was proven against the local mock token in Phase 1, not by injecting a live cUSDCMock failure; the live run covers successful transfers, zero-value transfer (`0/0` counts), underfunding, count/accept/dispatch expiry, missing one count, missing both counts, supplier-accept held, auditor award, auditor timeout odd-unit split, duplicate and wrong-wallet guards. Live token revert/partial transfers and pause/upgrade adversarial token tests were not injected. Public holding proof exposes only `held > 0`, never amounts. No frontend/judge page/video/submission is claimed here.

@@ -1,6 +1,6 @@
 # BlindDock settlement truth table
 
-Status: **Phase 1 reference and local mock only.** Every row below is checked by the local Hardhat cleartext mock tests. This is **not** live testnet FHE evidence; live BSC testnet deliveries and the 20 unauthorized-decryption attempts belong to Phase 2.
+Status: **covered by Phase 1 local mock checks and Phase 2 live BSC testnet chain 97 evidence (40/40 deliveries PASS, 20/20 unauthorized decryptions denied, 2/2 authorized role reads PASS).** Every row below is checked by the local Hardhat cleartext mock tests; the main row families were also exercised live on chain 97 with real Zama FHE and cUSDCMock — see `docs/EVIDENCE.md` section 10 and `docs/proofs.md`. The live run did not inject token reverts or partial transfers; those retry paths remain local-mock evidence only.
 
 ## Units and limits
 
@@ -118,5 +118,5 @@ All state-changing functions are `nonReentrant`. Duplicate submissions, wrong-ro
 
 - Local Hardhat tests use FHEVM's cleartext mock network and a local mock token (`contracts/mocks/MockConfidentialToken.sol`), not real Zama FHE or live ERC-7984 cUSDCMock. They are labelled mock and are not live evidence.
 - Retry tests use the local mock token's injection controls (`setTransferFailure(mode, count, recipient)`: mode `1` returns an encrypted zero, mode `2` reverts on the target recipient) and clear the failure before retry. These controls exist only on the local mock for testing and are not part of the production token interface.
-- Live cUSDCMock `confidentialTransferFrom`, operator approval, zero/insufficient transfer return behavior, public proof verification through the official gateway, gas/HCU and live ACL denial are verified in Phase 2 on BSC testnet chain 97.
-- External token failure (owner pause/block/upgrade/observer) is a trust assumption documented in the threat model. Settlement and resolution failures are now recoverable via encrypted outstanding-difference retries gated by completion proofs in local mock; `retryRefund` covers failed-funding/cancelled refunds. Live failure behavior and live completion-proof verification remain Phase 2 work.
+- Live BSC testnet chain 97 Phase 2 evidence (2027-01-01) verifies cUSDCMock `confidentialTransferFrom`, operator approval, zero/insufficient transfer return behavior, Sourcify source match, public proof verification through the official gateway, gas/HCU and live ACL denial (`NotEntitledError`), across 40/40 PASS deliveries and 20/20 denied unauthorized attempts. The live run did not inject a live cUSDCMock revert or partial transfer.
+- External token failure (owner pause/block/upgrade/observer) is a trust assumption documented in the threat model. Settlement and resolution failures are recoverable via encrypted outstanding-difference retries gated by completion proofs, proven in local mock; `retryRefund` covers failed-funding/cancelled refunds. Live completion-proof finalization is verified on chain 97, while live injected failure/retry behavior remains unproven and stays local-mock evidence.

@@ -2,7 +2,7 @@
 
 Blind receiving and confidential settlement on BNB Chain with Zama FHE.
 
-**Current status (2027-01-01): Phase 0 gate passed live on BSC testnet (chain 97). Phase 1 full contract, local mock suites, and the resolution/settlement transfer-retry fix are implemented and pass locally. Live Phase 2 deployment and live delivery tests have not started and will not start without explicit approval.**
+**Current status (2027-01-01): Phase 0 gate and Phase 2 live evidence PASS on BSC testnet (chain 97). Phase 1 local mock suites pass; BlindDock is deployed at `0xfed80e9d5a04531bd6299f35a9f13b73160a7237`, Sourcify-verified, and passed 40/40 live deliveries, 20/20 unauthorized-decryption denials and 2/2 authorized role reads with all invariants passing. Phase 3 frontend has not started. Live failed-transfer retry injection remains local-mock evidence only.**
 
 ## Phase 1 (local mock only — not live evidence)
 
@@ -23,7 +23,22 @@ Local mock verification (Hardhat cleartext mock network + local `MockConfidentia
 - `npm run phase1:reference` — fixed-seed (`0xb11d0c`) 100-case suite compared against a plaintext reference, checking encrypted handles, accounting invariants and token balance deltas on every case through the two-stage settlement proof and resolution finalization. Exact run output: [docs/phase1-mock-reference-output.txt](docs/phase1-mock-reference-output.txt).
 - Settlement truth table, guards, retry flow and privacy notes: [docs/TRUTH_TABLE.md](docs/TRUTH_TABLE.md).
 
-These tests only prove local logic. Live cUSDCMock `confidentialTransferFrom`/operator behavior, real FHE execution, gateway proof verification, gas/HCU, live ACL denial and live behavior of `_trySend`/completion proofs are Phase 2 work. The mock token's `setTransferFailure` injection is local test tooling only.
+These tests only prove local logic. Phase 2 later verified live on chain 97: real Zama FHE host contracts, cUSDCMock `confidentialTransferFrom`/operator behavior, gateway proof verification, gas/HCU, live ACL denial and live finalization with completion/held proofs. The live run did not inject cUSDCMock reverts or partial transfers, so those retry paths remain local-mock evidence; the mock token's `setTransferFailure` injection is local test tooling only.
+
+## Phase 2 live evidence (BSC testnet chain 97)
+
+Live deployment on 2027-01-01, using real Zama FHE host contracts and live cUSDCMock (no mock network or mock token):
+
+- Contract `0xfed80e9d5a04531bd6299f35a9f13b73160a7237`, deploy tx [`0x87a6d949639b45795657ffbb33af47eda1c07609ab6e3db2b9a2907345802422`](https://testnet.bscscan.com/tx/0x87a6d949639b45795657ffbb33af47eda1c07609ab6e3db2b9a2907345802422) at block `151775172`, gas `4,280,555`, onchain code `18,992` bytes; compiler `0.8.27+commit.40a35a09`, EVM `cancun`, optimizer runs `200`. Deployed source commit `fb83466423e3db6c1140cf85e08140915b6d9056`, unchanged.
+- Sourcify: `VERIFIED`, exact match creation and runtime, ABI `43/43` entries exact canonical match, verifiedAt `2027-01-01T00:22:23Z`; lookup `https://sourcify.dev/server/v2/contract/97/0xfed80e9d5a04531bd6299f35a9f13b73160a7237`.
+- **40/40 live deliveries PASS**: exact, short, over, overbilled, disagreeing counts 92/95 held 30 cUSDC, duplicate `submitClerkCount` guard, wrong-wallet clerk/driver guards, underfunded poor buyer (`FailedFunding`), expired unaccepted refund, accepted-no-dispatch refund, missing one count with auditor award 92 (supplier 920 / buyer 80 cUSDC), missing both counts with billed 80 and award 50 (supplier 500 / buyer 300 cUSDC, 200 refund), auditor timeout 50/50 odd base unit to buyer, zero-value transfer 0/0, plus further exact/short/over/overbilled cases. Every PASS checks decrypted values against the plaintext reference, `paid + refund + held = escrow`, held-resolution split, buyer/supplier confidential balance deltas, and guard revert simulations.
+- **20/20 unauthorized decryption attempts denied** with `NotEntitledError` (`NOT_ENTITLED`); **2/2 authorized role reads** pass (`clerkCount=97` on order 5, `driverCount=98` on order 6). Only public booleans (`fundingFlag`, settlement completion, `held > 0` held flag, resolution completion) are publicly decryptable; no qty, price or amount is public.
+- **347 txs**: gas median `397,614` (max `1,597,596`), global HCU max `3,990,064` of `20,000,000`, max depth `1,727,000` of `5,000,000`, 0 undecoded executor logs, total fee `0.01967480 tBNB`.
+- **Timing medians**: flow `291,031` ms (uninterrupted `289,780`, n=38 excluding resumed ids 3 and 33), settlement finalization `108,086` ms, resolution `71,241` ms, total with pre-encryption `356,275` ms (uninterrupted `354,332`).
+- Honest workarounds: RPC `txpool is full` congestion, explicit `0.1 gwei` gas price on the data-seed RPC, role tBNB gas top-ups after diagnosing low-gas `submitClerkCount` reverts, one abandoned scenario 9 order replaced by order 10, resumed timing gaps for scenarios 3 and 33, archived 22 ACL-check script `ReferenceError` records, and a duplicate extra `100,000 USDCMock` underlying mint in pre-fund. All raw records are kept.
+- Limits: testnet and test money only; chain cannot verify physical contents; external cUSDCMock trust assumptions remain; live token revert/partial-transfer failure injection was not tested (Phase 1 mock only); Phase 3 frontend not started.
+
+Full per-scenario proof tables with tx hashes, gas/HCU, decrypted values, ACL attempts and limitations: [docs/proofs.md](docs/proofs.md). Narrative and raw files: [docs/EVIDENCE.md](docs/EVIDENCE.md) section 10, [docs/phase2-live-result.json](docs/phase2-live-result.json), [docs/phase2-verification.json](docs/phase2-verification.json). Regenerate proofs with `npm run phase2:proofs`.
 
 ## Phase 0 proof
 
@@ -55,9 +70,12 @@ npm run phase0:local       # local mock preflight (not live evidence)
 npm run phase1:focused     # Phase 1 focused local mock suite (not live evidence)
 npm run phase1:reference   # Phase 1 fixed-seed 100-case local mock suite (recorded run: 140,866 ms)
 npm run phase0:live        # live BSC testnet gate; writes docs/phase0-live-result.json
+npm run phase2:live        # live chain 97 deliveries, ACL attempts, stats; resumes PASS entries; writes docs/phase2-live-result.json
+npm run phase2:verify      # Sourcify source + ABI verification; writes docs/phase2-verification.json
+npm run phase2:proofs      # regenerate docs/proofs.md from raw Phase 2 evidence
 ```
 
-`npm run phase0:live` reads a git-ignored `.env` with throwaway testnet keys, RPC URLs and the cUSDCMock/USDCMock addresses (see [docs/EVIDENCE.md](docs/EVIDENCE.md), section 6). The buyer wallet needs tBNB for gas. Never commit `.env` or share private keys.
+`npm run phase0:live` reads a git-ignored `.env` with throwaway testnet keys, RPC URLs and the cUSDCMock/USDCMock addresses (see [docs/EVIDENCE.md](docs/EVIDENCE.md), section 6). `npm run phase2:live` uses throwaway testnet keys (`BUYER_PRIVATE_KEY`, `SUPPLIER_PRIVATE_KEY`, `AUDITOR_PRIVATE_KEY`, `OUTSIDER_PRIVATE_KEY`), `BSC_TESTNET_RPC_URL`, `BSC_TESTNET_CHAIN_ID=97`, `CUSDC_ADDRESS`, `USDC_ADDRESS`, optional `SEPOLIA_RPC_URL`; the final recorded batches used `BSC_TESTNET_RPC_URL=https://data-seed-prebsc-1-s1.bnbchain.org:8545 PHASE2_GAS_PRICE_WEI=100000000`. The buyer wallet needs tBNB for gas. Never commit `.env` or share private keys.
 
 ## Layout
 
@@ -72,7 +90,11 @@ npm run phase0:live        # live BSC testnet gate; writes docs/phase0-live-resu
 - `docs/phase1-focused-output.txt` — exact local mock output for the focused suite and Phase 0 local preflight (`20 passing` = 19 focused + 1 preflight).
 - `docs/phase1-mock-reference-output.txt` — exact local mock run output for the reference suite.
 - `scripts/phase0-live.mjs` — live BSC testnet gate script and evidence recorder.
-- `docs/EVIDENCE.md`, `docs/phase0-live-*.json` — Phase 0 evidence, including failed attempts.
+- `scripts/phase2-live.mjs` — live chain 97 deployment/delivery/ACL/statistics script with bounded retries and step-aware resume.
+- `scripts/phase2-verify.mjs` — Sourcify source + ABI verification script.
+- `scripts/phase2-proofs.mjs` — generates `docs/proofs.md` from raw Phase 2 evidence.
+- `docs/EVIDENCE.md`, `docs/phase0-live-*.json` — Phase 0 evidence, including failed attempts; `docs/EVIDENCE.md` section 10 covers Phase 2.
+- `docs/proofs.md`, `docs/phase2-live-result.json`, `docs/phase2-verification.json` — Phase 2 live proof tables, raw evidence and Sourcify verification.
 
 ## Privacy boundary and limits for Phase 0
 
