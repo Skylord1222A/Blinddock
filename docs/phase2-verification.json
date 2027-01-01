@@ -1,0 +1,31 @@
+{
+  "date": "2027-01-01T00:29:55.072Z",
+  "chainId": 97,
+  "address": "0xfed80e9d5a04531bd6299f35a9f13b73160a7237",
+  "compilerVersion": "0.8.27+commit.40a35a09",
+  "contractIdentifier": "project/contracts/BlindDock.sol:BlindDock",
+  "buildInfoFile": "artifacts/build-info/solc-0_8_27-323e6cfc0b4e8f23d4aa0f54a894ae7530025cb7.json",
+  "artifactAbiEntries": 43,
+  "status": "VERIFIED",
+  "contract": {
+    "match": "exact_match",
+    "creationMatch": "exact_match",
+    "runtimeMatch": "exact_match",
+    "verifiedAt": "2027-01-01T00:22:23Z"
+  },
+  "abi": {
+    "localEntries": 43,
+    "remoteEntries": 43,
+    "exactCanonicalMatch": true,
+    "onlyLocal": [],
+    "onlyRemote": []
+  },
+  "lookupUrl": "https://sourcify.dev/server/v2/contract/97/0xfed80e9d5a04531bd6299f35a9f13b73160a7237",
+  "submitStatus": 409,
+  "submitBody": {
+    "customCode": "already_verified",
+    "message": "Contract 0xfeD80E9d5A04531BD6299f35a9f13B73160a7237 on chain 97 is already verified with runtimeMatch and creationMatch both being exact matches.",
+    "errorId": "93c988be-e996-4f23-a76e-2b47a8ad38b9"
+  },
+  "pass": true
+}

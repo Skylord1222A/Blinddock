@@ -22,7 +22,9 @@
     "phase0:local": "hardhat test test/BlindDockGate.ts",
     "phase0:live": "node scripts/phase0-live.mjs",
     "phase1:focused": "hardhat test test/BlindDock.ts",
-    "phase1:reference": "hardhat test test/BlindDockReference.ts"
+    "phase1:reference": "hardhat test test/BlindDockReference.ts",
+    "phase2:live": "node scripts/phase2-live.mjs",
+    "phase2:verify": "node scripts/phase2-verify.mjs"
   },
   "dependencies": {
     "@fhevm/solidity": "0.14.9",
